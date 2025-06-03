@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Avishkar Mulik | Portfolio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="container header-container">
+      <img src="profile.jpg" alt="Profile Picture" class="profile-pic" />
+      <h1>Avishkar Mulik</h1>
+      <nav>
+        <a href="#about">About</a>
+        <a href="#projects">Projects</a>
+        <a href="#certifications">Certifications</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <section id="about" class="section fade-in">
+    <div class="container">
+      <h2>About Me</h2>
+      <p>
+        A young motivated individual with a strong sense of creativity and confidence.
+        I focus on building my IT career and actively seek opportunities to join a dynamic and progressive organization where I can gain valuable work experience.
+        A student currently pursuing a Bachelor's in Computer Applications specializing in AI & ML.
+        I consider myself a responsible and orderly person and am looking forward to my first work experience.
+      </p>
+    </div>
+  </section>
+
+  <section id="projects" class="section fade-in">
+    <div class="container">
+      <h2>Projects</h2>
+      <div class="tab-buttons">
+        <button onclick="showTab('project1')">Crop Recommender</button>
+        <button onclick="showTab('project2')">Banana Ripeness Detector</button>
+      </div>
+      <div id="project1" class="tab-content">
+        <p><a href="https://crop-recommender-lgvytrjgz4houybcmdkpv8.streamlit.app/" target="_blank">Crop Recommender</a><br/>An intelligent system that suggests the best crops based on soil, weather, and region inputs.</p>
+      </div>
+      <div id="project2" class="tab-content hidden">
+        <p><a href="https://crop-recommender-lgvytrjgz4houybcmdkpv8.streamlit.app/" target="_blank">Banana Ripeness Detector</a><br/>ML-powered tool to detect the ripeness level of bananas using image input.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="certifications" class="section fade-in">
+    <div class="container">
+      <h2>Certifications</h2>
+      <div class="tab-buttons">
+        <button onclick="showTab('cert1')">AI & Cloud</button>
+        <button onclick="showTab('cert2')">Programming</button>
+      </div>
+      <div id="cert1" class="tab-content">
+        <div class="cert-card">AWS Certified Cloud Practitioner (CLF-C02)</div>
+        <div class="cert-card">Introduction to Artificial Intelligence</div>
+        <div class="cert-card">Deep Learning for Developers</div>
+      </div>
+      <div id="cert2" class="tab-content hidden">
+        <div class="cert-card">Python Fundamentals</div>
+        <div class="cert-card">Programming Fundamentals using Python</div>
+        <div class="cert-card">Learning Programmatic Access to MongoDB</div>
+      </div>
+      <p style="margin-top: 20px;">
+        📂 View all certificate images:
+        <a href="https://drive.google.com/drive/folders/1dKqBouczI1N5fhOlWf06nBvJCSOLwuLt?usp=sharing" target="_blank">Certificate Folder</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="contact" class="section fade-in">
+    <div class="container">
+      <h2>Contact</h2>
+      <p>Email: avishkar@example.com</p>
+      <p>
+        📄 <a href="https://drive.google.com/file/d/1o-8m2zDTffbap8tZki2-cACKRGTAx7op/view?usp=sharing" target="_blank">View Resume</a>
+      </p>
+      <p>
+        <a href="https://www.linkedin.com/in/avishkar-mulik-55b81a320" target="_blank">LinkedIn</a> |
+        <a href="https://github.com/Avishkar0308" target="_blank">GitHub</a>
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>&copy; 2025 Avishkar Mulik</p>
+    </div>
+  </footer>
+
+  <script>
+    function showTab(id) {
+      const tabs = document.querySelectorAll('.tab-content');
+      tabs.forEach(tab => tab.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
+
+
