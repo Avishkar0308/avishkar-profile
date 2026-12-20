@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Churn &amp; Retention Analytics — Avishkar Mulik</title>
+<meta name="description" content="Power BI-style churn dashboard on 7,043 IBM Telco customers: retention rate, churn prediction model (AUC 0.84), customer lifetime value and revenue at risk, with cross-filtering slicers.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#08131c;--panel:#0e1e2b;--panel2:#132838;--ink:#eef6fb;--mut:#9db8c9;--teal:#2dd4bf;--cyan:#38bdf8;--amb:#fbbf24;--red:#fb7185;--grn:#34d399;--line:#1f3a4d}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 90% -10%,#083344 0,transparent 60%),radial-gradient(800px 400px at -10% 0,#042f2e 0,transparent 55%),var(--bg);color:var(--ink)}
+a{color:var(--teal)}header{padding:22px 20px 6px;max-width:1400px;margin:auto}
+.eyebrow{color:var(--teal);font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+h1{margin:6px 0 4px;font-size:clamp(26px,4.5vw,42px);line-height:1.05}
+h1 span{background:linear-gradient(90deg,var(--teal),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);max-width:860px;margin:0}
+.layout{max-width:1400px;margin:auto;padding:16px 20px 30px;display:grid;grid-template-columns:250px 1fr;gap:16px}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px}
+.slicers{position:sticky;top:14px;align-self:start}
+.slicers h2,.panel h2{margin:0 0 12px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.08em}
+select,input[type=search]{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a1a26;color:var(--ink);font-size:14px;min-height:44px}
+button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--teal),var(--cyan));color:#04202b;font-weight:800;cursor:pointer;min-height:44px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi small{color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.kpi b{display:block;font-size:clamp(20px,2.6vw,30px);margin-top:4px}
+.kpi em{font-style:normal;color:var(--mut);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart{height:260px}.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);cursor:pointer;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.tblwrap{overflow-x:auto}
+.risk{font-weight:800}.r-crit{color:var(--red)}.r-high{color:var(--amb)}
+.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.insight{background:linear-gradient(180deg,#123043,#0e1e2b);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:14px;font-size:14px}
+.insight b{color:var(--teal)}
+.play{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.play div{background:#0a1a26;border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px}
+.play b{color:var(--cyan)}
+footer{max-width:1400px;margin:auto;padding:0 20px 34px;color:var(--mut);font-size:13px;line-height:1.6}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.insights{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.slicers{position:static}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.insights,.play{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header>
+<p class="eyebrow">Customer analytics · Telecom</p>
+<h1>Who stays, who leaves, <span>and what each customer is worth</span></h1>
+<p class="sub">Retention, churn prediction and customer lifetime value for <b>7,043 IBM Telco customers</b> — cleaned in Python, modelled with scikit-learn, and cross-filtered live like a Power BI report. Use the slicers: every KPI, chart and the at-risk table update together.</p>
+</header>
+<div class="layout">
+<aside class="panel slicers">
+<h2>Slicers</h2>
+<label for="f-contract">Contract</label><select id="f-contract"></select>
+<label for="f-internet">Internet service</label><select id="f-internet"></select>
+<label for="f-payment">Payment method</label><select id="f-payment"></select>
+<label for="f-tenure">Tenure band</label><select id="f-tenure"></select>
+<label for="f-senior">Senior citizen</label><select id="f-senior"></select>
+<label for="f-risk">Predicted risk band</label><select id="f-risk"></select>
+<button id="reset" type="button">Reset all slicers</button>
+<p style="color:var(--mut);font-size:12px;line-height:1.5">Risk scores come from the churn model below (logistic regression, ROC-AUC 0.842 on held-out customers).</p>
+</aside>
+<main>
+<section class="kpis" id="kpis"></section>
+<section class="insights">
+<div class="insight"><b>Contract is destiny.</b> Month-to-month customers churn at 42.7% vs 2.8% on two-year contracts — a 15× gap.</div>
+<div class="insight"><b>First 6 months decide.</b> 52.9% of customers in their first half-year churn; past 4 years it falls to 9.5%.</div>
+<div class="insight"><b>Electronic check = warning.</b> 45.3% churn vs ~15–17% for automatic payments.</div>
+<div class="insight"><b>Support protects.</b> Customers with tech support churn at 15.2% vs 41.6% without; online security shows the same pattern.</div>
+</section>
+<section class="grid">
+<div class="panel"><h2>Churn rate by contract</h2><div class="chart"><canvas id="c-contract"></canvas></div></div>
+<div class="panel"><h2>Retention by tenure cohort</h2><div class="chart"><canvas id="c-tenure"></canvas></div></div>
+<div class="panel"><h2>Churn by payment method</h2><div class="chart"><canvas id="c-payment"></canvas></div></div>
+<div class="panel"><h2>Average CLV by contract ($)</h2><div class="chart"><canvas id="c-clv"></canvas></div></div>
+<div class="panel"><h2>Predicted risk distribution</h2><div class="chart"><canvas id="c-risk"></canvas></div></div>
+<div class="panel"><h2>Top churn drivers (model coefficients)</h2><div class="chart"><canvas id="c-drivers"></canvas></div></div>
+<div class="panel wide"><h2>Retention playbook — what to do with this</h2>
+<div class="play">
+<div><b>1 · Convert month-to-month early.</b><br>Offer a one-year lock-in discount in months 2–6, before the 52.9% early-churn cliff. Even moving 10% of month-to-month customers to annual terms protects roughly $18k/month at current churn gaps.</div>
+<div><b>2 · Fix the payment friction.</b><br>Electronic-check payers churn at 45.3%. Auto-pay enrolment incentives target the single biggest behavioural red flag in the data.</div>
+<div><b>3 · Bundle protection, not just speed.</b><br>Fiber customers churn most (41.9%), but tech support + online security halve churn. Bundle them into fiber plans instead of discounting price.</div>
+</div></div>
+<div class="panel wide"><h2>Highest-risk customers (save list)</h2>
+<input type="search" id="q" placeholder="Search customer ID, contract, payment…" aria-label="Search customers">
+<div class="tblwrap"><table id="tbl"><thead><tr>
+<th data-k="id">Customer</th><th data-k="risk">Churn risk</th><th data-k="clv">CLV $</th>
+<th data-k="contract">Contract</th><th data-k="tenure">Tenure (mo)</th><th data-k="monthly">Monthly $</th><th data-k="payment">Payment</th>
+</tr></thead><tbody></tbody></table></div>
+<p style="color:var(--mut);font-size:12px" id="tbl-note"></p></div>
+</section>
+</main>
+</div>
+<footer id="method"></footer>
+<script>
+const $=id=>document.getElementById(id);
+const fmt$=v=>'$'+Math.round(v).toLocaleString('en-US');
+const pct=v=>(v*100).toFixed(1)+'%';
+let ROWS=[],SUM=null,charts={},sortK='risk',sortDir=-1;
+const F={contract:'f-contract',internet:'f-internet',payment:'f-payment',tenure:'f-tenure',senior:'f-senior',risk:'f-risk'};
+function opts(id,vals){$(id).innerHTML='<option value="">All</option>'+vals.map(v=>`<option>${v}</option>`).join('')}
+function filtered(){
+  const c=$(F.contract).value,i=$(F.internet).value,p=$(F.payment).value,
+        t=$(F.tenure).value,s=$(F.senior).value,r=$(F.risk).value;
+  return ROWS.filter(x=>(!c||x.contract===c)&&(!i||x.internet===i)&&(!p||x.payment===p)
+    &&(!t||x.tenureBand===t)&&(!s||String(x.senior)===s)&&(!r||x.riskBand===r));
+}
+function group(rows,key){
+  const m={};rows.forEach(x=>{const k=x[key];(m[k]=m[k]||{n:0,ch:0,clv:0});m[k].n++;m[k].ch+=x.churn;m[k].clv+=x.clv});
+  return m;
+}
+function chart(id,type,labels,data,extra={}){
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart($(id),{type,data:{labels,datasets:[{data,...extra.ds}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:!!extra.legend,labels:{color:'#9db8c9'}}},
+      scales:extra.noScales?{}:{x:{ticks:{color:'#9db8c9',maxRotation:30},grid:{color:'#1f3a4d'}},
+        y:{ticks:{color:'#9db8c9',callback:extra.yfmt},grid:{color:'#1f3a4d'}}}}});
+}
+const bar=(color)=>({ds:{backgroundColor:color,borderRadius:6}});
+function render(){
+  const rows=filtered(),n=rows.length||1;
+  const churn=rows.reduce((a,x)=>a+x.churn,0)/n;
+  const clv=rows.reduce((a,x)=>a+x.clv,0)/n;
+  const atRisk=rows.filter(x=>x.risk>=0.5).reduce((a,x)=>a+x.monthly,0);
+  const kpis=[
+    ['Customers',rows.length.toLocaleString('en-US'),'in current filter'],
+    ['Retention rate',pct(1-churn),'stayed with the company'],
+    ['Churn rate',pct(churn),rows.reduce((a,x)=>a+x.churn,0).toLocaleString()+' churned'],
+    ['Avg CLV',fmt$(clv),'predicted lifetime value'],
+    ['Revenue at risk',fmt$(atRisk)+'/mo','from customers ≥50% risk'],
+    ['Model ROC-AUC',SUM.models.logistic_regression.roc_auc.toFixed(3),'held-out test customers']];
+  $('kpis').innerHTML=kpis.map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><em>${k[2]}</em></div>`).join('');
+
+  const byC=group(rows,'contract'),cOrder=['Month-to-month','One year','Two year'].filter(k=>byC[k]);
+  chart('c-contract','bar',cOrder,cOrder.map(k=>byC[k].ch/byC[k].n*100),
+    {...bar(['#fb7185','#fbbf24','#34d399']),yfmt:v=>v+'%'});
+  const byT=group(rows,'tenureBand'),tOrder=['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo'].filter(k=>byT[k]);
+  chart('c-tenure','line',tOrder,tOrder.map(k=>(1-byT[k].ch/byT[k].n)*100),
+    {ds:{borderColor:'#2dd4bf',backgroundColor:'rgba(45,212,191,.18)',fill:true,tension:.35,pointRadius:4},yfmt:v=>v+'%'});
+  const byP=group(rows,'payment'),pKeys=Object.keys(byP).sort((a,b)=>byP[b].ch/byP[b].n-byP[a].ch/byP[a].n);
+  chart('c-payment','bar',pKeys.map(k=>k.replace(' (automatic)',' auto')),pKeys.map(k=>byP[k].ch/byP[k].n*100),
+    {...bar('#38bdf8'),yfmt:v=>v+'%'});
+  chart('c-clv','bar',cOrder,cOrder.map(k=>byC[k].clv/byC[k].n),
+    {...bar(['#fbbf24','#38bdf8','#2dd4bf']),yfmt:v=>'$'+v.toLocaleString()});
+  const byR=group(rows,'riskBand'),rOrder=['Low (<25%)','Medium (25-50%)','High (50-75%)','Critical (75%+)'].filter(k=>byR[k]);
+  chart('c-risk','doughnut',rOrder,rOrder.map(k=>byR[k].n),
+    {legend:true,noScales:true,ds:{backgroundColor:['#34d399','#fbbf24','#fb923c','#fb7185'],borderColor:'#08131c'}});
+  const drv=SUM.drivers.slice(0,8);
+  chart('c-drivers','bar',drv.map(d=>d.feature.replace(/_/g,' ')),drv.map(d=>d.coefficient),
+    {ds:{backgroundColor:drv.map(d=>d.coefficient>0?'#fb7185':'#34d399'),borderRadius:6}});
+
+  const q=$('q').value.toLowerCase();
+  let list=rows.filter(x=>x.risk>=0.5&&(!q||(x.id+' '+x.contract+' '+x.payment).toLowerCase().includes(q)));
+  list.sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*sortDir);
+  document.querySelector('#tbl tbody').innerHTML=list.slice(0,25).map(x=>
+    `<tr><td>${x.id}</td><td class="risk ${x.risk>=0.75?'r-crit':'r-high'}">${pct(x.risk)}</td>
+     <td>${fmt$(x.clv)}</td><td>${x.contract}</td><td>${x.tenure}</td>
+     <td>$${x.monthly.toFixed(2)}</td><td>${x.payment}</td></tr>`).join('');
+  $('tbl-note').textContent=`Showing top ${Math.min(25,list.length)} of ${list.length.toLocaleString()} customers with ≥50% predicted churn risk in the current filter. Click a column to sort.`;
+}
+fetch('data.json').then(r=>r.json()).then(d=>{
+  SUM=d.summary;
+  const ix={};d.columns.forEach((c,i)=>ix[c]=i);
+  ROWS=d.rows.map(r=>({id:r[ix.customerID],contract:r[ix.Contract],internet:r[ix.InternetService],
+    payment:r[ix.PaymentMethod],tenureBand:r[ix.tenure_band],senior:r[ix.SeniorCitizen],
+    riskBand:r[ix.risk_band],churn:r[ix.churn],monthly:r[ix.MonthlyCharges],clv:r[ix.clv],
+    risk:r[ix.risk],tenure:r[ix.tenure]}));
+  const uniq=k=>[...new Set(ROWS.map(x=>x[k]))];
+  opts(F.contract,['Month-to-month','One year','Two year']);
+  opts(F.internet,uniq('internet'));opts(F.payment,uniq('payment'));
+  opts(F.tenure,['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo']);
+  $(F.senior).innerHTML='<option value="">All</option><option value="1">Yes</option><option value="0">No</option>';
+  opts(F.risk,['Low (<25%)','Medium (25-50%)','High (50-75%)','Critical (75%+)']);
+  Object.values(F).forEach(id=>$(id).addEventListener('change',render));
+  $('q').addEventListener('input',render);
+  $('reset').addEventListener('click',()=>{Object.values(F).forEach(id=>$(id).value='');$('q').value='';render()});
+  document.querySelectorAll('#tbl th').forEach(th=>th.addEventListener('click',()=>{
+    const k=th.dataset.k;sortDir=sortK===k?-sortDir:-1;sortK=k;render()}));
+  const m=SUM.models;
+  $('method').innerHTML=`<b>Methodology &amp; data.</b> Source: IBM Telco Customer Churn sample dataset
+   (7,043 customers, 21 fields; also published on Kaggle by blastchar). Cleaning in Python/pandas:
+   11 blank TotalCharges (tenure = 0, not yet billed) set to 0, types parsed, no duplicate customer IDs.
+   <b>Retention rate</b> = customers who did not churn ÷ all customers (overall ${pct(SUM.retention_rate)}).
+   <b>CLV</b> = monthly charges × expected remaining months, where expected months come from the
+   contract × tenure-band segment's monthly churn hazard, capped at 60 months — a transparent
+   estimate, not observed revenue. Average CLV ${fmt$(SUM.avg_clv)}.
+   <b>Churn model:</b> logistic regression vs gradient boosting, 80/20 stratified split, one-hot
+   encoding + scaling pipeline. Logistic regression won: accuracy ${pct(m.logistic_regression.accuracy)},
+   precision ${pct(m.logistic_regression.precision)}, recall ${pct(m.logistic_regression.recall)},
+   ROC-AUC ${m.logistic_regression.roc_auc} (gradient boosting AUC ${m.gradient_boosting.roc_auc}).
+   Risk scores shown are that model's predicted churn probability. Full code and measure
+   definitions: <a href="https://github.com/Avishkar0308/avishkar-profile/tree/main/churn-dashboard">GitHub</a>.
+   Built by <a href="../">Avishkar Mulik</a>.`;
+  render();
+}).catch(()=>{$('kpis').innerHTML='<div class="kpi"><b>Data failed to load</b><em>Please refresh.</em></div>'});
+</script>
+</body></html>
