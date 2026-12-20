@@ -57,3 +57,14 @@ month-to-month contract (+), electronic-check payment (+).
 - `analysis.py` — download → clean → CLV → model → export
 
 Run: `pip install pandas scikit-learn && python analysis.py`
+
+## Interactive redesign
+Story-led layout (who leaves → why → worth → Monday morning) with Unsplash
+imagery, four data-backed personas (tap to filter), chip slicers with counts,
+clickable cross-filtering charts, animated KPIs with plain-language explainers,
+a what-if retention simulator (contract conversion / auto-pay / support bundle,
+using observed segment churn gaps — overlapping segments, so totals are
+upper-bound estimates), a CLV calculator with percentile vs all customers,
+a risk gauge, and an expandable save list with per-customer risk reasons and
+suggested save actions. Persona names and Jio/Airtel framing are illustrative;
+all statistics are computed from the IBM Telco data.

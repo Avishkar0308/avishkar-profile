@@ -2,196 +2,435 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Customer Churn &amp; Retention Analytics — Avishkar Mulik</title>
-<meta name="description" content="Power BI-style churn dashboard on 7,043 IBM Telco customers: retention rate, churn prediction model (AUC 0.84), customer lifetime value and revenue at risk, with cross-filtering slicers.">
+<meta name="description" content="Who leaves, why, and what each customer is worth: retention, churn prediction (AUC 0.842), CLV, personas and a what-if retention simulator on 7,043 IBM Telco customers.">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#08131c;--panel:#0e1e2b;--panel2:#132838;--ink:#eef6fb;--mut:#9db8c9;--teal:#2dd4bf;--cyan:#38bdf8;--amb:#fbbf24;--red:#fb7185;--grn:#34d399;--line:#1f3a4d}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 90% -10%,#083344 0,transparent 60%),radial-gradient(800px 400px at -10% 0,#042f2e 0,transparent 55%),var(--bg);color:var(--ink)}
-a{color:var(--teal)}header{padding:22px 20px 6px;max-width:1400px;margin:auto}
-.eyebrow{color:var(--teal);font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
-h1{margin:6px 0 4px;font-size:clamp(26px,4.5vw,42px);line-height:1.05}
+:root{--bg:#07131d;--panel:#0d2133;--panel2:#122c42;--ink:#f2f8fc;--mut:#a9c3d4;--teal:#2dd4bf;--cyan:#38bdf8;--amb:#fbbf24;--red:#fb7185;--grn:#34d399;--line:#21445e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 520px at 92% -10%,#0a3a4d 0,transparent 60%),radial-gradient(820px 460px at -10% 12%,#063b36 0,transparent 55%),var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--teal)}img{display:block;max-width:100%}
+.wrap{max-width:1280px;margin:auto;padding:0 18px}
+.eyebrow{color:var(--teal);font-weight:800;letter-spacing:.14em;font-size:12px;text-transform:uppercase;margin:0}
+h1{margin:8px 0 10px;font-size:clamp(30px,5.4vw,54px);line-height:1.04;letter-spacing:-.02em}
 h1 span{background:linear-gradient(90deg,var(--teal),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);max-width:860px;margin:0}
-.layout{max-width:1400px;margin:auto;padding:16px 20px 30px;display:grid;grid-template-columns:250px 1fr;gap:16px}
-.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px}
-.slicers{position:sticky;top:14px;align-self:start}
-.slicers h2,.panel h2{margin:0 0 12px;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.08em}
-select,input[type=search]{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a1a26;color:var(--ink);font-size:14px;min-height:44px}
-button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,var(--teal),var(--cyan));color:#04202b;font-weight:800;cursor:pointer;min-height:44px}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
-.kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px}
-.kpi small{color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
-.kpi b{display:block;font-size:clamp(20px,2.6vw,30px);margin-top:4px}
-.kpi em{font-style:normal;color:var(--mut);font-size:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.chart{height:260px}.wide{grid-column:1/-1}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-th{color:var(--mut);cursor:pointer;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
-.tblwrap{overflow-x:auto}
-.risk{font-weight:800}.r-crit{color:var(--red)}.r-high{color:var(--amb)}
-.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.insight{background:linear-gradient(180deg,#123043,#0e1e2b);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:14px;padding:14px;font-size:14px}
-.insight b{color:var(--teal)}
-.play{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.play div{background:#0a1a26;border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14px}
-.play b{color:var(--cyan)}
-footer{max-width:1400px;margin:auto;padding:0 20px 34px;color:var(--mut);font-size:13px;line-height:1.6}
-@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.insights{grid-template-columns:1fr 1fr}}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.slicers{position:static}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.insights,.play{grid-template-columns:1fr}}
+h2{font-size:clamp(23px,3.4vw,34px);margin:0 0 6px}h3{margin:0 0 6px;font-size:17px}
+.sub{color:var(--mut);max-width:760px;margin:0}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center;padding:34px 0 18px}
+.hero-img{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(135deg,#0f766e,#0c4a6e);min-height:280px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.hero-img img{width:100%;height:100%;min-height:280px;object-fit:cover}
+.hero-img figcaption{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(4,20,30,.85);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;font-size:14px}
+.hero-img figcaption b{color:var(--amb)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:12px 18px;border-radius:999px;border:1px solid var(--line);background:#0a1f30;color:var(--ink);font-weight:800;text-decoration:none;cursor:pointer;font-size:15px;transition:transform .15s,border-color .15s}
+.btn:hover{transform:translateY(-2px);border-color:var(--teal)}.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(90deg,var(--teal),var(--cyan));color:#04202b;border:0}
+.nav{position:sticky;top:0;z-index:20;background:rgba(7,19,29,.92);backdrop-filter:blur(10px);border-block:1px solid var(--line)}
+.nav .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+.nav a{flex:0 0 auto;min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+.nav a:hover{border-color:var(--teal);color:var(--teal)}
+section{padding:30px 0 6px;scroll-margin-top:76px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 8px}
+.kpi{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;position:relative;overflow:hidden}
+.kpi small{color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:800}
+.kpi b{display:block;font-size:clamp(26px,3.4vw,38px);margin:3px 0 1px}
+.kpi em{font-style:normal;color:var(--mut);font-size:13px}
+.kpi .help{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#0a1f30;color:var(--mut);cursor:pointer;font-weight:800}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart{height:270px}.hint{color:var(--mut);font-size:13px;margin:8px 0 0}
+.fgroup{margin:12px 0}.fgroup>span{display:block;color:var(--mut);font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:#0a1f30;color:var(--ink);cursor:pointer;font-weight:700;font-size:14px;transition:transform .12s}
+.chip small{color:var(--mut)}.chip:hover{border-color:var(--teal)}.chip:active{transform:scale(.96)}
+.chip.on{background:linear-gradient(90deg,var(--teal),var(--cyan));color:#04202b;border-color:transparent}.chip.on small{color:#0b3b4a}
+.personas{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.persona{padding:0;overflow:hidden;text-align:left;cursor:pointer;color:var(--ink);font:inherit;width:100%;transition:transform .18s,border-color .18s}
+.persona:hover{transform:translateY(-4px);border-color:var(--teal)}.persona:active{transform:scale(.985)}
+.persona .ph{height:150px;background:linear-gradient(135deg,#155e75,#134e4a);overflow:hidden}
+.persona .ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.persona .pb{padding:15px}.persona p{color:var(--mut);font-size:14px;margin:6px 0}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.tag.danger{background:rgba(251,113,133,.16);color:#fda4af}.tag.safe{background:rgba(52,211,153,.15);color:#6ee7b7}.tag.warn{background:rgba(251,191,36,.15);color:#fcd34d}
+.pstats{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}.pstats div b{display:block;font-size:19px}.pstats div span{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.persona .do{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px;font-size:14px}.persona .do b{color:var(--teal)}
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.story div{background:#0a1f30;border:1px solid var(--line);border-radius:16px;padding:15px;font-size:14px;color:var(--mut)}
+.story b{color:var(--ink);display:block;margin-bottom:4px}.story .num{color:var(--teal);font-weight:900;font-size:20px}
+.slider-row{margin:18px 0}.slider-row label{display:flex;justify-content:space-between;gap:12px;font-weight:750;margin-bottom:6px}
+.slider-row output{color:var(--teal);font-weight:900;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--teal);cursor:pointer}
+.sim-out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.sim-out div{background:#0a1f30;border:1px solid var(--line);border-radius:16px;padding:14px}
+.sim-out b{display:block;font-size:clamp(22px,3vw,32px);color:var(--grn)}.sim-out span{color:var(--mut);font-size:13px}
+.bar-track{height:14px;background:#0a1f30;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--cyan));border-radius:999px;transition:width .35s}
+.gauge-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.tblwrap{overflow-x:auto}.risk{font-weight:900}.r-crit{color:var(--red)}.r-high{color:var(--amb)}
+tr.cust{cursor:pointer}tr.cust:hover td{background:rgba(56,189,248,.06)}
+tr.detail td{white-space:normal;background:rgba(45,212,191,.05);color:var(--mut);font-size:14px}
+input[type=search]{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0a1f30;color:var(--ink);font-size:15px;margin-bottom:10px}
+.play{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.play article{padding:0;overflow:hidden}.play .ph{height:140px;background:linear-gradient(135deg,#0c4a6e,#134e4a)}
+.play .ph img{width:100%;height:100%;object-fit:cover}.play .pb{padding:16px}.play p{color:var(--mut);font-size:14px}
+.explain{background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:13px 15px;color:var(--mut);font-size:14px;margin-top:14px}
+.explain b{color:var(--cyan)}
+footer{color:var(--mut);font-size:13.5px;line-height:1.65;padding:34px 0 44px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+@media(max-width:1000px){.personas{grid-template-columns:1fr 1fr}.story{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:24px}.grid2,.play{grid-template-columns:1fr}.sim-out{grid-template-columns:1fr}.personas{grid-template-columns:1fr}.chart{height:240px}.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.story{grid-template-columns:1fr}.kpi b{font-size:23px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{transition:none!important}}
 </style></head>
 <body>
-<header>
-<p class="eyebrow">Customer analytics · Telecom</p>
-<h1>Who stays, who leaves, <span>and what each customer is worth</span></h1>
-<p class="sub">Retention, churn prediction and customer lifetime value for <b>7,043 IBM Telco customers</b> — cleaned in Python, modelled with scikit-learn, and cross-filtered live like a Power BI report. Use the slicers: every KPI, chart and the at-risk table update together.</p>
-</header>
-<div class="layout">
-<aside class="panel slicers">
-<h2>Slicers</h2>
-<label for="f-contract">Contract</label><select id="f-contract"></select>
-<label for="f-internet">Internet service</label><select id="f-internet"></select>
-<label for="f-payment">Payment method</label><select id="f-payment"></select>
-<label for="f-tenure">Tenure band</label><select id="f-tenure"></select>
-<label for="f-senior">Senior citizen</label><select id="f-senior"></select>
-<label for="f-risk">Predicted risk band</label><select id="f-risk"></select>
-<button id="reset" type="button">Reset all slicers</button>
-<p style="color:var(--mut);font-size:12px;line-height:1.5">Risk scores come from the churn model below (logistic regression, ROC-AUC 0.842 on held-out customers).</p>
-</aside>
-<main>
-<section class="kpis" id="kpis"></section>
-<section class="insights">
-<div class="insight"><b>Contract is destiny.</b> Month-to-month customers churn at 42.7% vs 2.8% on two-year contracts — a 15× gap.</div>
-<div class="insight"><b>First 6 months decide.</b> 52.9% of customers in their first half-year churn; past 4 years it falls to 9.5%.</div>
-<div class="insight"><b>Electronic check = warning.</b> 45.3% churn vs ~15–17% for automatic payments.</div>
-<div class="insight"><b>Support protects.</b> Customers with tech support churn at 15.2% vs 41.6% without; online security shows the same pattern.</div>
+<div class="wrap hero">
+ <div>
+  <p class="eyebrow">Customer analytics · Telecom · Real data, plain words</p>
+  <h1>Why do customers leave — <span>and what is each one worth?</span></h1>
+  <p class="sub">Think of a Jio or Airtel customer deciding whether to recharge, port out, or quietly stop paying. This dashboard studies <b>7,043 real telecom customers</b> (IBM Telco dataset — not Indian data, but the behaviour will feel familiar) to answer four questions: <b>who leaves, why, what each customer is worth, and what to do Monday morning.</b></p>
+  <div class="cta"><a class="btn primary" href="#simulator">Try the what-if simulator ↓</a><a class="btn" href="#people">Meet the customers</a></div>
+ </div>
+ <figure class="hero-img" style="margin:0">
+  <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=1100&q=80&auto=format&fit=crop" alt="Person holding a smartphone, deciding on a mobile plan" loading="eager">
+  <figcaption>📱 The moment that matters: <b>1,869 of 7,043 customers (26.5%) left.</b> The model below spots most of them before they go.</figcaption>
+ </figure>
+</div>
+<nav class="nav" aria-label="Dashboard sections"><div class="wrap">
+ <a href="#story">The story</a><a href="#people">Meet the customers</a><a href="#why">Why they leave</a>
+ <a href="#simulator">What-if simulator</a><a href="#worth">What they're worth</a><a href="#save">Save list</a><a href="#monday">Monday morning</a>
+</div></nav>
+<main class="wrap">
+<section id="story">
+ <p class="eyebrow">Start here</p><h2>The story in 20 seconds</h2>
+ <div class="kpis" id="kpis"></div><p class="hint" id="filter-note"></p>
+ <div class="story">
+  <div><span class="num">1</span><b>Who leaves?</b>Mostly new, month-to-month customers. 52.9% churn in the first 6 months; after 4 years only 9.5%.</div>
+  <div><span class="num">2</span><b>Why?</b>No lock-in + payment friction. Month-to-month churn is 42.7% vs 2.8% on two-year plans; electronic-check payers churn at 45.3%.</div>
+  <div><span class="num">3</span><b>What are they worth?</b>Average lifetime value is $2,871. One-year customers are worth most ($3,882) — they stay long and still pay well.</div>
+  <div><span class="num">4</span><b>What do we do?</b>Convert early, fix payments, bundle support. Size each move with the simulator below.</div>
+ </div>
+ <div class="panel reveal" style="margin-top:16px">
+  <h3>🎛️ Slice the customer base</h3>
+  <p class="hint" style="margin:0">Tap chips (counts shown) — every number, chart and the save list update together. Tap a chart bar to filter too.</p>
+  <div id="chip-groups"></div>
+  <button class="btn" id="reset" type="button">Reset all filters</button>
+ </div>
 </section>
-<section class="grid">
-<div class="panel"><h2>Churn rate by contract</h2><div class="chart"><canvas id="c-contract"></canvas></div></div>
-<div class="panel"><h2>Retention by tenure cohort</h2><div class="chart"><canvas id="c-tenure"></canvas></div></div>
-<div class="panel"><h2>Churn by payment method</h2><div class="chart"><canvas id="c-payment"></canvas></div></div>
-<div class="panel"><h2>Average CLV by contract ($)</h2><div class="chart"><canvas id="c-clv"></canvas></div></div>
-<div class="panel"><h2>Predicted risk distribution</h2><div class="chart"><canvas id="c-risk"></canvas></div></div>
-<div class="panel"><h2>Top churn drivers (model coefficients)</h2><div class="chart"><canvas id="c-drivers"></canvas></div></div>
-<div class="panel wide"><h2>Retention playbook — what to do with this</h2>
-<div class="play">
-<div><b>1 · Convert month-to-month early.</b><br>Offer a one-year lock-in discount in months 2–6, before the 52.9% early-churn cliff. Even moving 10% of month-to-month customers to annual terms protects roughly $18k/month at current churn gaps.</div>
-<div><b>2 · Fix the payment friction.</b><br>Electronic-check payers churn at 45.3%. Auto-pay enrolment incentives target the single biggest behavioural red flag in the data.</div>
-<div><b>3 · Bundle protection, not just speed.</b><br>Fiber customers churn most (41.9%), but tech support + online security halve churn. Bundle them into fiber plans instead of discounting price.</div>
-</div></div>
-<div class="panel wide"><h2>Highest-risk customers (save list)</h2>
-<input type="search" id="q" placeholder="Search customer ID, contract, payment…" aria-label="Search customers">
-<div class="tblwrap"><table id="tbl"><thead><tr>
-<th data-k="id">Customer</th><th data-k="risk">Churn risk</th><th data-k="clv">CLV $</th>
-<th data-k="contract">Contract</th><th data-k="tenure">Tenure (mo)</th><th data-k="monthly">Monthly $</th><th data-k="payment">Payment</th>
-</tr></thead><tbody></tbody></table></div>
-<p style="color:var(--mut);font-size:12px" id="tbl-note"></p></div>
+<section id="people" class="reveal">
+ <p class="eyebrow">Relatable segments</p><h2>Meet the customers</h2>
+ <p class="sub">Four familiar faces. Names are illustrative; every stat is computed live from the real segment behind each card. <b>Tap a card</b> to filter the whole dashboard to people like them.</p>
+ <div class="personas" id="personas"></div>
+</section>
+<section id="why" class="reveal">
+ <p class="eyebrow">The evidence</p><h2>Why they leave</h2>
+ <p class="sub">Contract is destiny, the first 6 months decide, and how someone pays predicts whether they stay. Click any bar to cross-filter.</p>
+ <div class="grid2" style="margin-top:16px">
+  <div class="panel"><h3>Churn by contract — tap a bar</h3><div class="chart"><canvas id="c-contract"></canvas></div><p class="hint">No lock-in, no loyalty: month-to-month churns 15× more than two-year.</p></div>
+  <div class="panel"><h3>Retention grows with tenure</h3><div class="chart"><canvas id="c-tenure"></canvas></div><p class="hint">Survive the first 6 months and a customer is likely yours for years.</p></div>
+  <div class="panel"><h3>Churn by payment method — tap a bar</h3><div class="chart"><canvas id="c-payment"></canvas></div><p class="hint">Manual payment = friction every month. Auto-pay removes the monthly decision to leave.</p></div>
+  <div class="panel"><h3>What pushes risk up / down (model)</h3><div class="chart"><canvas id="c-drivers"></canvas></div><p class="hint">Logistic-regression coefficients. Red pushes a customer towards leaving, green keeps them.</p></div>
+ </div>
+ <div class="explain"><b>What is ROC-AUC 0.842?</b> Plain version: pick one customer who left and one who stayed — the model ranks the leaver as riskier 84.2% of the time. 0.5 is a coin flip, 1.0 is perfect. 0.842 is a genuinely useful early-warning system.</div>
+</section>
+<section id="simulator" class="reveal">
+ <p class="eyebrow">Interactive · Your turn</p><h2>What-if retention simulator</h2>
+ <p class="sub">Drag the sliders. Estimates use the actual churn gaps in this data — e.g. moving a month-to-month customer to a one-year plan closes a 31.4-point churn gap (42.7% → 11.3%).</p>
+ <div class="panel" style="margin-top:16px">
+  <div class="slider-row"><label for="s-contract">Convert month-to-month → one-year plans <output id="o-contract"></output></label><input type="range" id="s-contract" min="0" max="60" value="20" step="1"></div>
+  <div class="slider-row"><label for="s-autopay">Move electronic-check payers → auto-pay <output id="o-autopay"></output></label><input type="range" id="s-autopay" min="0" max="80" value="30" step="1"></div>
+  <div class="slider-row"><label for="s-support">Give fiber users without support a support bundle <output id="o-support"></output></label><input type="range" id="s-support" min="0" max="80" value="25" step="1"></div>
+  <div class="sim-out">
+   <div><b id="sim-saved">–</b><span>customers kept who would have left</span></div>
+   <div><b id="sim-rev">–</b><span>monthly revenue protected</span></div>
+   <div><b id="sim-ret">–</b><span>retention rate after these moves</span></div>
+  </div>
+  <div class="bar-track" aria-hidden="true"><div class="bar-fill" id="sim-bar" style="width:0%"></div></div>
+  <p class="hint" id="sim-note"></p>
+ </div>
+</section>
+<section id="worth" class="reveal">
+ <p class="eyebrow">Customer lifetime value</p><h2>What each customer is worth</h2>
+ <div class="grid2" style="margin-top:16px">
+  <div class="panel"><h3>Average CLV by contract</h3><div class="chart"><canvas id="c-clv"></canvas></div>
+   <p class="hint">CLV = monthly bill × expected remaining months (from each segment's churn rate, capped at 60). One-year customers win: committed, but not discounted as heavily as two-year.</p></div>
+  <div class="panel"><h3>🧮 Try it: what's a customer worth?</h3>
+   <div class="slider-row"><label for="clv-bill">Monthly bill <output id="o-bill"></output></label><input type="range" id="clv-bill" min="15" max="120" value="65" step="1"></div>
+   <div class="slider-row"><label for="clv-months">Months they stay <output id="o-months"></output></label><input type="range" id="clv-months" min="1" max="60" value="36" step="1"></div>
+   <div class="sim-out" style="grid-template-columns:1fr 1fr">
+    <div><b id="clv-out">–</b><span>lifetime value</span></div>
+    <div><b id="clv-pct" style="color:var(--cyan)">–</b><span id="clv-pct-note">vs other customers</span></div>
+   </div>
+   <p class="hint">Like a ₹299/month recharge customer who stays 3 years ≈ ₹10,764 — small monthly, serious over time. That's why saving one customer beats acquiring one.</p>
+  </div>
+ </div>
+ <div class="panel reveal" style="margin-top:16px">
+  <h3>🌡️ Risk thermometer <span style="color:var(--mut);font-weight:600">(current filter)</span></h3>
+  <div class="gauge-wrap">
+   <svg width="220" height="124" viewBox="0 0 220 124" role="img" aria-label="Average predicted churn risk gauge">
+    <path d="M14 112 A96 96 0 0 1 206 112" fill="none" stroke="#21445e" stroke-width="18" stroke-linecap="round"/>
+    <path id="gauge-arc" d="M14 112 A96 96 0 0 1 206 112" fill="none" stroke="#fb7185" stroke-width="18" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302" style="transition:stroke-dashoffset .6s"/>
+    <text id="gauge-val" x="110" y="96" text-anchor="middle" fill="#f2f8fc" font-size="30" font-weight="900">–</text>
+    <text x="110" y="116" text-anchor="middle" fill="#a9c3d4" font-size="11">AVG PREDICTED RISK</text>
+   </svg>
+   <div style="flex:1;min-width:220px"><div class="chart" style="height:170px"><canvas id="c-risk"></canvas></div>
+   <p class="hint">1,562 customers (22%) sit at ≥50% predicted risk — that's the $126,008/month on the table. Tap a slice to filter.</p></div>
+  </div>
+ </div>
+</section>
+<section id="save" class="reveal">
+ <p class="eyebrow">Act on it</p><h2>The save list — call these people first</h2>
+ <p class="sub">Highest predicted risk in the current filter. <b>Tap any row</b> to see why they're at risk and the suggested save move.</p>
+ <div class="panel" style="margin-top:16px">
+  <input type="search" id="q" placeholder="Search customer ID, contract, payment…" aria-label="Search customers">
+  <div class="tblwrap"><table id="tbl"><thead><tr><th>Customer</th><th>Churn risk</th><th>CLV $</th><th>Contract</th><th>Tenure</th><th>Monthly $</th><th>Payment</th><th></th></tr></thead><tbody></tbody></table></div>
+  <p class="hint" id="tbl-note"></p>
+ </div>
+</section>
+<section id="monday" class="reveal">
+ <p class="eyebrow">Monday morning</p><h2>Three moves, in order</h2>
+ <div class="play">
+  <article class="panel"><div class="ph"><img loading="lazy" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&q=80&auto=format&fit=crop" alt="Customer paying easily by card"></div>
+   <div class="pb"><h3>1 · Fix the payment friction</h3><p>Electronic-check payers churn at <b>45.3%</b> vs ~16% on auto-pay. Offer a small auto-pay incentive at recharge time — like UPI autopay nudges in India. Biggest behavioural red flag in the data.</p></div></article>
+  <article class="panel"><div class="ph"><img loading="lazy" src="https://images.unsplash.com/photo-1521791136064-7986c2920216?w=900&q=80&auto=format&fit=crop" alt="Handshake sealing a longer-term agreement"></div>
+   <div class="pb"><h3>2 · Convert month-to-month early</h3><p>52.9% churn inside 6 months. Offer the one-year lock-in discount in months 2–6, before the cliff — month-to-month churn is <b>42.7%</b>, one-year just <b>11.3%</b>.</p></div></article>
+  <article class="panel"><div class="ph"><img loading="lazy" src="https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=900&q=80&auto=format&fit=crop" alt="Support specialist helping a customer on a headset"></div>
+   <div class="pb"><h3>3 · Bundle help, not just speed</h3><p>Fiber customers churn most (<b>41.9%</b>), but tech support cuts churn from 41.6% to <b>15.2%</b>. Bundle support + security into fiber plans instead of discounting price.</p></div></article>
+ </div>
 </section>
 </main>
-</div>
-<footer id="method"></footer>
+<footer class="wrap" id="method"></footer>
 <script>
 const $=id=>document.getElementById(id);
 const fmt$=v=>'$'+Math.round(v).toLocaleString('en-US');
-const pct=v=>(v*100).toFixed(1)+'%';
-let ROWS=[],SUM=null,charts={},sortK='risk',sortDir=-1;
-const F={contract:'f-contract',internet:'f-internet',payment:'f-payment',tenure:'f-tenure',senior:'f-senior',risk:'f-risk'};
-function opts(id,vals){$(id).innerHTML='<option value="">All</option>'+vals.map(v=>`<option>${v}</option>`).join('')}
-function filtered(){
-  const c=$(F.contract).value,i=$(F.internet).value,p=$(F.payment).value,
-        t=$(F.tenure).value,s=$(F.senior).value,r=$(F.risk).value;
-  return ROWS.filter(x=>(!c||x.contract===c)&&(!i||x.internet===i)&&(!p||x.payment===p)
-    &&(!t||x.tenureBand===t)&&(!s||String(x.senior)===s)&&(!r||x.riskBand===r));
-}
-function group(rows,key){
-  const m={};rows.forEach(x=>{const k=x[key];(m[k]=m[k]||{n:0,ch:0,clv:0});m[k].n++;m[k].ch+=x.churn;m[k].clv+=x.clv});
-  return m;
+const pct=(v,d=1)=>(v*100).toFixed(d)+'%';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ROWS=[],SUM=null,charts={};
+const state={contract:'',internet:'',payment:'',tenureBand:'',senior:'',riskBand:''};
+const GROUPS=[
+ ['contract','Contract',['Month-to-month','One year','Two year']],
+ ['internet','Internet',['Fiber optic','DSL','No']],
+ ['payment','Payment',['Electronic check','Mailed check','Bank transfer (automatic)','Credit card (automatic)']],
+ ['tenureBand','Tenure',['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo']],
+ ['senior','Senior citizen',[['1','Yes'],['0','No']]],
+ ['riskBand','Predicted risk',['Critical (75%+)','High (50-75%)','Medium (25-50%)','Low (<25%)']]];
+const PERSONAS=[
+ {img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80&auto=format&fit=crop',alt:'Young man portrait',
+  name:'“Aarav” — the flight risk',tag:['danger','71% churn'],
+  story:'New fiber connection, month-to-month, pays manually by electronic check. Like a first-jobber in a PG who ports out the month a cheaper plan appears.',
+  test:x=>x.contract==='Month-to-month'&&x.internet==='Fiber optic'&&x.payment==='Electronic check'&&x.tenure<=12,
+  filter:{contract:'Month-to-month',internet:'Fiber optic',payment:'Electronic check'},
+  do:'Auto-pay nudge + one-year lock-in offer before month 6.'},
+ {img:'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=800&q=80&auto=format&fit=crop',alt:'Professional woman portrait',
+  name:'“Priya” — fast internet, no help',tag:['warn','49% churn'],
+  story:'Pays premium for fiber but has no tech support. One bad outage week and she is comparing competitors — speed alone does not create loyalty.',
+  test:x=>x.internet==='Fiber optic'&&x.tech==='No',filter:{internet:'Fiber optic'},
+  do:'Bundle tech support + online security into her fiber plan.'},
+ {img:'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=800&q=80&auto=format&fit=crop',alt:'Senior man portrait',
+  name:'“Kaka” — senior, month-to-month',tag:['warn','55% churn'],
+  story:'Senior citizen on a rolling monthly plan. High bill, low patience for confusing renewals — needs a human call, not an app notification.',
+  test:x=>x.senior===1&&x.contract==='Month-to-month',filter:{senior:'1',contract:'Month-to-month'},
+  do:'Proactive call, simpler bill, family-plan or annual discount.'},
+ {img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800&q=80&auto=format&fit=crop',alt:'Smiling loyal customer portrait',
+  name:'“Meera” — the loyalist',tag:['safe','3% churn'],
+  story:'Four-plus years in, two-year contract. The customer every telecom wants: predictable revenue, near-zero churn. Protect, do not take for granted.',
+  test:x=>x.tenure>=49&&x.contract==='Two year',filter:{contract:'Two year',tenureBand:'49+ mo'},
+  do:'Early renewal perk + referral ask — she is your best salesperson.'}];
+function filtered(){return ROWS.filter(x=>Object.keys(state).every(k=>!state[k]||String(x[k])===state[k]))}
+function group(rows,key){const m={};rows.forEach(x=>{const k=x[key];(m[k]=m[k]||{n:0,ch:0,clv:0});m[k].n++;m[k].ch+=x.churn;m[k].clv+=x.clv});return m}
+function animateNum(el,target,format){
+ if(reduced){el.textContent=format(target);return}
+ let t0=null;const dur=700;
+ requestAnimationFrame(function step(t){if(t0===null)t0=t;
+  const p=Math.max(0,Math.min(1,(t-t0)/dur)),e=1-Math.pow(1-p,3);
+  el.textContent=format(target*e);if(p<1)requestAnimationFrame(step)});
 }
 function chart(id,type,labels,data,extra={}){
-  if(charts[id])charts[id].destroy();
-  charts[id]=new Chart($(id),{type,data:{labels,datasets:[{data,...extra.ds}]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:!!extra.legend,labels:{color:'#9db8c9'}}},
-      scales:extra.noScales?{}:{x:{ticks:{color:'#9db8c9',maxRotation:30},grid:{color:'#1f3a4d'}},
-        y:{ticks:{color:'#9db8c9',callback:extra.yfmt},grid:{color:'#1f3a4d'}}}}});
+ if(typeof Chart==='undefined')return;
+ if(charts[id])charts[id].destroy();
+ charts[id]=new Chart($(id),{type,data:{labels,datasets:[{data,...extra.ds}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:reduced?0:600},
+   onClick:extra.onClick?((e,els)=>{if(els.length)extra.onClick(labels[els[0].index])}):undefined,
+   onHover:(e,els)=>{e.native.target.style.cursor=extra.onClick&&els.length?'pointer':'default'},
+   plugins:{legend:{display:!!extra.legend,labels:{color:'#a9c3d4',boxWidth:12}},
+    tooltip:{callbacks:{label:c=>extra.tip?extra.tip(c):c.parsed.y}}},
+   scales:extra.noScales?{}:{x:{ticks:{color:'#a9c3d4',maxRotation:28,font:{size:11}},grid:{color:'#21445e'}},
+    y:{ticks:{color:'#a9c3d4',callback:extra.yfmt},grid:{color:'#21445e'}}}}});
 }
-const bar=(color)=>({ds:{backgroundColor:color,borderRadius:6}});
+const bar=c=>({ds:{backgroundColor:c,borderRadius:7,maxBarThickness:64}});
+function toggleFilter(key,val){state[key]=state[key]===val?'':val;renderChips();render();
+ document.getElementById('story').scrollIntoView({behavior:reduced?'auto':'smooth'})}
+function renderChips(){
+ $('chip-groups').innerHTML=GROUPS.map(([key,label,vals])=>
+  `<div class="fgroup"><span>${label}</span><div class="chips">`+
+  vals.map(v=>{const val=Array.isArray(v)?v[0]:v,txt=Array.isArray(v)?v[1]:v;
+   const n=ROWS.filter(x=>String(x[key])===val).length;
+   return `<button type="button" class="chip ${state[key]===val?'on':''}" data-k="${key}" data-v="${val}">${txt.replace(' (automatic)',' auto')} <small>${n.toLocaleString()}</small></button>`}).join('')+
+  `</div></div>`).join('');
+ document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+  const k=c.dataset.k;state[k]=state[k]===c.dataset.v?'':c.dataset.v;renderChips();render()}));
+}
+function renderPersonas(){
+ $('personas').innerHTML=PERSONAS.map((p,i)=>{
+  const s=ROWS.filter(p.test),n=s.length||1;
+  const churn=s.reduce((a,x)=>a+x.churn,0)/n,clv=s.reduce((a,x)=>a+x.clv,0)/n,bill=s.reduce((a,x)=>a+x.monthly,0)/n;
+  return `<button type="button" class="panel persona" data-p="${i}" aria-label="Filter to ${p.name}">
+   <div class="ph"><img loading="lazy" src="${p.img}" alt="${p.alt}"></div>
+   <div class="pb"><span class="tag ${p.tag[0]}">${p.tag[1]}</span>
+   <h3 style="margin-top:8px">${p.name}</h3><p>${p.story}</p>
+   <div class="pstats"><div><b>${s.length.toLocaleString()}</b><span>customers</span></div>
+   <div><b>${pct(churn,0)}</b><span>churned</span></div>
+   <div><b>${fmt$(clv)}</b><span>avg CLV</span></div>
+   <div><b>$${bill.toFixed(0)}/mo</b><span>avg bill</span></div></div>
+   <p class="do"><b>Save move:</b> ${p.do}</p><p class="hint">Tap to filter the dashboard →</p></div></button>`}).join('');
+ document.querySelectorAll('.persona').forEach(el=>el.addEventListener('click',()=>{
+  Object.keys(state).forEach(k=>state[k]='');Object.assign(state,PERSONAS[+el.dataset.p].filter);
+  renderChips();render();document.getElementById('story').scrollIntoView({behavior:reduced?'auto':'smooth'})}));
+}
+function whyAtRisk(x){
+ const why=[],acts=[];
+ if(x.contract==='Month-to-month'){why.push('month-to-month contract (42.7% churn segment)');acts.push('offer one-year lock-in discount')}
+ if(x.tenure<=6){why.push(`only ${x.tenure} month(s) in — the 52.9% early-churn window`);acts.push('onboarding check-in call this week')}
+ if(x.payment==='Electronic check'){why.push('manual electronic-check payment (45.3% churn)');acts.push('auto-pay enrolment incentive')}
+ if(x.internet==='Fiber optic'&&x.tech==='No'){why.push('fiber without tech support (49.4% churn)');acts.push('free support-bundle trial')}
+ if(x.security==='No'){why.push('no online security add-on');acts.push('bundle security with the plan')}
+ if(x.senior===1){why.push('senior citizen — needs human, simple communication');acts.push('proactive call, not an app push')}
+ if(x.monthly>=90){why.push(`high bill ($${x.monthly.toFixed(0)}/mo) — price sensitivity`);acts.push('plan right-sizing review')}
+ if(!why.length)why.push('model flags a combination of tenure, charges and services');
+ if(!acts.length)acts.push('retention call with a loyalty perk');
+ return{why,acts};
+}
 function render(){
-  const rows=filtered(),n=rows.length||1;
-  const churn=rows.reduce((a,x)=>a+x.churn,0)/n;
-  const clv=rows.reduce((a,x)=>a+x.clv,0)/n;
-  const atRisk=rows.filter(x=>x.risk>=0.5).reduce((a,x)=>a+x.monthly,0);
-  const kpis=[
-    ['Customers',rows.length.toLocaleString('en-US'),'in current filter'],
-    ['Retention rate',pct(1-churn),'stayed with the company'],
-    ['Churn rate',pct(churn),rows.reduce((a,x)=>a+x.churn,0).toLocaleString()+' churned'],
-    ['Avg CLV',fmt$(clv),'predicted lifetime value'],
-    ['Revenue at risk',fmt$(atRisk)+'/mo','from customers ≥50% risk'],
-    ['Model ROC-AUC',SUM.models.logistic_regression.roc_auc.toFixed(3),'held-out test customers']];
-  $('kpis').innerHTML=kpis.map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b><em>${k[2]}</em></div>`).join('');
-
-  const byC=group(rows,'contract'),cOrder=['Month-to-month','One year','Two year'].filter(k=>byC[k]);
-  chart('c-contract','bar',cOrder,cOrder.map(k=>byC[k].ch/byC[k].n*100),
-    {...bar(['#fb7185','#fbbf24','#34d399']),yfmt:v=>v+'%'});
-  const byT=group(rows,'tenureBand'),tOrder=['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo'].filter(k=>byT[k]);
-  chart('c-tenure','line',tOrder,tOrder.map(k=>(1-byT[k].ch/byT[k].n)*100),
-    {ds:{borderColor:'#2dd4bf',backgroundColor:'rgba(45,212,191,.18)',fill:true,tension:.35,pointRadius:4},yfmt:v=>v+'%'});
-  const byP=group(rows,'payment'),pKeys=Object.keys(byP).sort((a,b)=>byP[b].ch/byP[b].n-byP[a].ch/byP[a].n);
-  chart('c-payment','bar',pKeys.map(k=>k.replace(' (automatic)',' auto')),pKeys.map(k=>byP[k].ch/byP[k].n*100),
-    {...bar('#38bdf8'),yfmt:v=>v+'%'});
-  chart('c-clv','bar',cOrder,cOrder.map(k=>byC[k].clv/byC[k].n),
-    {...bar(['#fbbf24','#38bdf8','#2dd4bf']),yfmt:v=>'$'+v.toLocaleString()});
-  const byR=group(rows,'riskBand'),rOrder=['Low (<25%)','Medium (25-50%)','High (50-75%)','Critical (75%+)'].filter(k=>byR[k]);
-  chart('c-risk','doughnut',rOrder,rOrder.map(k=>byR[k].n),
-    {legend:true,noScales:true,ds:{backgroundColor:['#34d399','#fbbf24','#fb923c','#fb7185'],borderColor:'#08131c'}});
-  const drv=SUM.drivers.slice(0,8);
-  chart('c-drivers','bar',drv.map(d=>d.feature.replace(/_/g,' ')),drv.map(d=>d.coefficient),
-    {ds:{backgroundColor:drv.map(d=>d.coefficient>0?'#fb7185':'#34d399'),borderRadius:6}});
-
-  const q=$('q').value.toLowerCase();
-  let list=rows.filter(x=>x.risk>=0.5&&(!q||(x.id+' '+x.contract+' '+x.payment).toLowerCase().includes(q)));
-  list.sort((a,b)=>(a[sortK]>b[sortK]?1:a[sortK]<b[sortK]?-1:0)*sortDir);
-  document.querySelector('#tbl tbody').innerHTML=list.slice(0,25).map(x=>
-    `<tr><td>${x.id}</td><td class="risk ${x.risk>=0.75?'r-crit':'r-high'}">${pct(x.risk)}</td>
-     <td>${fmt$(x.clv)}</td><td>${x.contract}</td><td>${x.tenure}</td>
-     <td>$${x.monthly.toFixed(2)}</td><td>${x.payment}</td></tr>`).join('');
-  $('tbl-note').textContent=`Showing top ${Math.min(25,list.length)} of ${list.length.toLocaleString()} customers with ≥50% predicted churn risk in the current filter. Click a column to sort.`;
+ const rows=filtered(),n=rows.length||1;
+ const churned=rows.reduce((a,x)=>a+x.churn,0),churn=churned/n;
+ const clv=rows.reduce((a,x)=>a+x.clv,0)/n;
+ const atRiskRows=rows.filter(x=>x.risk>=0.5);
+ const atRisk=atRiskRows.reduce((a,x)=>a+x.monthly,0);
+ const avgRisk=rows.reduce((a,x)=>a+x.risk,0)/n;
+ const kpis=[
+  ['Customers',rows.length,v=>Math.round(v).toLocaleString('en-US'),'in current filter','All customers matching the chips below.'],
+  ['Retention rate',1-churn,v=>pct(v),'stayed with the company','Share who did NOT leave. Overall: 73.5%.'],
+  ['Churn rate',churn,v=>pct(v),churned.toLocaleString()+' customers left','Share who left. Overall: 26.5% (1,869 people).'],
+  ['Avg lifetime value',clv,v=>fmt$(v),'per customer (CLV)','Monthly bill × expected months left, from segment churn. Overall avg $2,871.'],
+  ['Revenue at risk',atRisk,v=>fmt$(v)+'/mo',atRiskRows.length.toLocaleString()+' customers ≥50% risk','Monthly bills of customers likely to leave. Overall $126,008/mo.'],
+  ['Model quality (AUC)',SUM.models.logistic_regression.roc_auc,v=>v.toFixed(3),'early-warning score','0.5 = coin flip, 1.0 = perfect. 0.842 on customers the model never saw.']];
+ $('kpis').innerHTML=kpis.map((k,i)=>`<div class="kpi"><small>${k[0]}</small>
+  <button type="button" class="help" data-h="${i}" aria-label="Explain ${k[0]}">?</button>
+  <b id="kpi-${i}">–</b><em>${k[3]}</em></div>`).join('');
+ kpis.forEach((k,i)=>animateNum($('kpi-'+i),k[1],k[2]));
+ document.querySelectorAll('.help').forEach(b=>b.addEventListener('click',()=>{
+  const k=kpis[+b.dataset.h];$('filter-note').textContent='💡 '+k[0]+': '+k[4]}));
+ const active=Object.entries(state).filter(([,v])=>v).map(([,v])=>v.replace(' (automatic)',' auto'));
+ $('filter-note').textContent=active.length?
+  `Showing ${rows.length.toLocaleString()} customers · ${active.join(' · ')} — tap chips or Reset to clear.`:
+  `Showing all ${rows.length.toLocaleString()} customers. Tap a persona, chip or chart bar to slice.`;
+ const byC=group(rows,'contract'),cOrder=['Month-to-month','One year','Two year'].filter(k=>byC[k]);
+ chart('c-contract','bar',cOrder,cOrder.map(k=>byC[k].ch/byC[k].n*100),
+  {...bar(['#fb7185','#fbbf24','#34d399']),yfmt:v=>v+'%',
+   tip:c=>` ${c.parsed.y.toFixed(1)}% churn · ${byC[cOrder[c.dataIndex]].n.toLocaleString()} customers — click to filter`,
+   onClick:l=>toggleFilter('contract',l)});
+ const byT=group(rows,'tenureBand'),tOrder=['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo'].filter(k=>byT[k]);
+ chart('c-tenure','line',tOrder,tOrder.map(k=>(1-byT[k].ch/byT[k].n)*100),
+  {ds:{borderColor:'#2dd4bf',backgroundColor:'rgba(45,212,191,.18)',fill:true,tension:.35,pointRadius:5,pointBackgroundColor:'#2dd4bf'},
+   yfmt:v=>v+'%',tip:c=>` ${c.parsed.y.toFixed(1)}% retained · ${byT[tOrder[c.dataIndex]].n.toLocaleString()} customers`});
+ const byP=group(rows,'payment'),pKeys=Object.keys(byP).sort((a,b)=>byP[b].ch/byP[b].n-byP[a].ch/byP[a].n);
+ chart('c-payment','bar',pKeys,pKeys.map(k=>byP[k].ch/byP[k].n*100),
+  {...bar(pKeys.map(k=>k==='Electronic check'?'#fb7185':'#38bdf8')),yfmt:v=>v+'%',
+   tip:c=>` ${c.parsed.y.toFixed(1)}% churn · ${byP[pKeys[c.dataIndex]].n.toLocaleString()} customers — click to filter`,
+   onClick:l=>toggleFilter('payment',l)});
+ chart('c-clv','bar',cOrder,cOrder.map(k=>byC[k].clv/byC[k].n),
+  {...bar(['#fbbf24','#38bdf8','#2dd4bf']),yfmt:v=>'$'+v.toLocaleString(),
+   tip:c=>` avg CLV ${fmt$(c.parsed.y)} — click to filter`,onClick:l=>toggleFilter('contract',l)});
+ const byR=group(rows,'riskBand'),rOrder=['Low (<25%)','Medium (25-50%)','High (50-75%)','Critical (75%+)'].filter(k=>byR[k]);
+ chart('c-risk','doughnut',rOrder,rOrder.map(k=>byR[k].n),
+  {legend:true,noScales:true,ds:{backgroundColor:['#34d399','#fbbf24','#fb923c','#fb7185'],borderColor:'#07131d',borderWidth:2},
+   tip:c=>` ${c.parsed.toLocaleString()} customers — click to filter`,onClick:l=>toggleFilter('riskBand',l)});
+ const drv=SUM.drivers.slice(0,8);
+ chart('c-drivers','bar',drv.map(d=>d.feature.replace(/_/g,' ')),drv.map(d=>d.coefficient),
+  {ds:{backgroundColor:drv.map(d=>d.coefficient>0?'#fb7185':'#34d399'),borderRadius:6},
+   tip:c=>` coefficient ${c.parsed.y.toFixed(2)} (${c.parsed.y>0?'pushes to leave':'keeps them'})`});
+ $('gauge-arc').style.strokeDashoffset=302*(1-Math.min(1,avgRisk));
+ $('gauge-arc').style.stroke=avgRisk>=0.5?'#fb7185':avgRisk>=0.3?'#fbbf24':'#34d399';
+ $('gauge-val').textContent=pct(avgRisk,0);
+ const q=$('q').value.toLowerCase();
+ const list=atRiskRows.filter(x=>!q||(x.id+' '+x.contract+' '+x.payment).toLowerCase().includes(q))
+  .sort((a,b)=>b.risk-a.risk||b.clv-a.clv);
+ document.querySelector('#tbl tbody').innerHTML=list.slice(0,20).map(x=>{
+  const w=whyAtRisk(x);
+  return `<tr class="cust" data-id="${x.id}" tabindex="0" aria-expanded="false">
+   <td>${x.id}</td><td class="risk ${x.risk>=0.75?'r-crit':'r-high'}">${pct(x.risk,0)}</td>
+   <td>${fmt$(x.clv)}</td><td>${x.contract}</td><td>${x.tenure} mo</td>
+   <td>$${x.monthly.toFixed(2)}</td><td>${x.payment.replace(' (automatic)',' auto')}</td><td>▾</td></tr>
+  <tr class="detail" id="d-${x.id}" hidden><td colspan="8">
+   <b style="color:var(--red)">Why at risk:</b> ${w.why.join('; ')}.<br>
+   <b style="color:var(--teal)">Suggested save move:</b> ${w.acts.join(' + ')}.
+   Worth ${fmt$(x.clv)} over their lifetime if kept.</td></tr>`}).join('');
+ document.querySelectorAll('tr.cust').forEach(tr=>{
+  const toggle=()=>{const d=$('d-'+tr.dataset.id);d.hidden=!d.hidden;tr.setAttribute('aria-expanded',String(!d.hidden))};
+  tr.addEventListener('click',toggle);
+  tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}})});
+ $('tbl-note').textContent=`Top ${Math.min(20,list.length)} of ${list.length.toLocaleString()} customers at ≥50% predicted risk in this filter, riskiest first. Tap a row for the save play.`;
+}
+function segStats(test){const s=ROWS.filter(test),n=s.length||1;
+ return{n:s.length,churn:s.reduce((a,x)=>a+x.churn,0)/n,bill:s.reduce((a,x)=>a+x.monthly,0)/n}}
+function simulator(){
+ const cPct=+$('s-contract').value,aPct=+$('s-autopay').value,sPct=+$('s-support').value;
+ $('o-contract').textContent=cPct+'%';$('o-autopay').textContent=aPct+'%';$('o-support').textContent=sPct+'%';
+ const mtm=segStats(x=>x.contract==='Month-to-month'),yr=segStats(x=>x.contract==='One year'),
+  ec=segStats(x=>x.payment==='Electronic check'),auto=segStats(x=>x.payment.includes('automatic')),
+  fibNo=segStats(x=>x.internet==='Fiber optic'&&x.tech==='No'),fibYes=segStats(x=>x.internet==='Fiber optic'&&x.tech==='Yes');
+ const levers=[
+  {n:mtm.n*cPct/100,gap:mtm.churn-yr.churn,bill:mtm.bill},
+  {n:ec.n*aPct/100,gap:ec.churn-auto.churn,bill:ec.bill},
+  {n:fibNo.n*sPct/100,gap:fibNo.churn-fibYes.churn,bill:fibNo.bill}];
+ let saved=0,rev=0;
+ levers.forEach(l=>{const s=l.n*Math.max(0,l.gap);saved+=s;rev+=s*l.bill});
+ saved=Math.min(saved,SUM.churned);
+ animateNum($('sim-saved'),saved,v=>Math.round(v).toLocaleString('en-US'));
+ animateNum($('sim-rev'),rev,v=>fmt$(v)+'/mo');
+ animateNum($('sim-ret'),(SUM.customers-SUM.churned+saved)/SUM.customers,v=>pct(v));
+ $('sim-bar').style.width=Math.min(100,saved/SUM.churned*100)+'%';
+ $('sim-note').textContent=
+  `Math, openly: converting ${Math.round(levers[0].n).toLocaleString()} month-to-month customers closes a ${(levers[0].gap*100).toFixed(1)}-point churn gap; `+
+  `${Math.round(levers[1].n).toLocaleString()} auto-pay moves close ${(levers[1].gap*100).toFixed(1)} points; `+
+  `${Math.round(levers[2].n).toLocaleString()} support bundles close ${(levers[2].gap*100).toFixed(1)} points. `+
+  `Segments overlap, so treat the total as an upper-bound estimate, not a promise — correlation in historical data, not a controlled experiment.`;
+}
+function clvCalc(){
+ const bill=+$('clv-bill').value,months=+$('clv-months').value,clv=bill*months;
+ $('o-bill').textContent='$'+bill+'/mo';$('o-months').textContent=months+' months';
+ animateNum($('clv-out'),clv,v=>fmt$(v));
+ const below=ROWS.filter(x=>x.clv<clv).length/ROWS.length;
+ $('clv-pct').textContent='Top '+Math.max(1,Math.round((1-below)*100))+'%';
+ $('clv-pct-note').textContent=`worth more than ${pct(below,0)} of customers (avg CLV ${fmt$(SUM.avg_clv)})`;
 }
 fetch('data.json').then(r=>r.json()).then(d=>{
-  SUM=d.summary;
-  const ix={};d.columns.forEach((c,i)=>ix[c]=i);
-  ROWS=d.rows.map(r=>({id:r[ix.customerID],contract:r[ix.Contract],internet:r[ix.InternetService],
-    payment:r[ix.PaymentMethod],tenureBand:r[ix.tenure_band],senior:r[ix.SeniorCitizen],
-    riskBand:r[ix.risk_band],churn:r[ix.churn],monthly:r[ix.MonthlyCharges],clv:r[ix.clv],
-    risk:r[ix.risk],tenure:r[ix.tenure]}));
-  const uniq=k=>[...new Set(ROWS.map(x=>x[k]))];
-  opts(F.contract,['Month-to-month','One year','Two year']);
-  opts(F.internet,uniq('internet'));opts(F.payment,uniq('payment'));
-  opts(F.tenure,['0-6 mo','7-12 mo','13-24 mo','25-48 mo','49+ mo']);
-  $(F.senior).innerHTML='<option value="">All</option><option value="1">Yes</option><option value="0">No</option>';
-  opts(F.risk,['Low (<25%)','Medium (25-50%)','High (50-75%)','Critical (75%+)']);
-  Object.values(F).forEach(id=>$(id).addEventListener('change',render));
-  $('q').addEventListener('input',render);
-  $('reset').addEventListener('click',()=>{Object.values(F).forEach(id=>$(id).value='');$('q').value='';render()});
-  document.querySelectorAll('#tbl th').forEach(th=>th.addEventListener('click',()=>{
-    const k=th.dataset.k;sortDir=sortK===k?-sortDir:-1;sortK=k;render()}));
-  const m=SUM.models;
-  $('method').innerHTML=`<b>Methodology &amp; data.</b> Source: IBM Telco Customer Churn sample dataset
-   (7,043 customers, 21 fields; also published on Kaggle by blastchar). Cleaning in Python/pandas:
-   11 blank TotalCharges (tenure = 0, not yet billed) set to 0, types parsed, no duplicate customer IDs.
-   <b>Retention rate</b> = customers who did not churn ÷ all customers (overall ${pct(SUM.retention_rate)}).
-   <b>CLV</b> = monthly charges × expected remaining months, where expected months come from the
-   contract × tenure-band segment's monthly churn hazard, capped at 60 months — a transparent
-   estimate, not observed revenue. Average CLV ${fmt$(SUM.avg_clv)}.
-   <b>Churn model:</b> logistic regression vs gradient boosting, 80/20 stratified split, one-hot
-   encoding + scaling pipeline. Logistic regression won: accuracy ${pct(m.logistic_regression.accuracy)},
-   precision ${pct(m.logistic_regression.precision)}, recall ${pct(m.logistic_regression.recall)},
-   ROC-AUC ${m.logistic_regression.roc_auc} (gradient boosting AUC ${m.gradient_boosting.roc_auc}).
-   Risk scores shown are that model's predicted churn probability. Full code and measure
-   definitions: <a href="https://github.com/Avishkar0308/avishkar-profile/tree/main/churn-dashboard">GitHub</a>.
-   Built by <a href="../">Avishkar Mulik</a>.`;
-  render();
-}).catch(()=>{$('kpis').innerHTML='<div class="kpi"><b>Data failed to load</b><em>Please refresh.</em></div>'});
+ SUM=d.summary;const ix={};d.columns.forEach((c,i)=>ix[c]=i);
+ ROWS=d.rows.map(r=>({id:r[ix.customerID],contract:r[ix.Contract],internet:r[ix.InternetService],
+  payment:r[ix.PaymentMethod],tenureBand:r[ix.tenure_band],senior:r[ix.SeniorCitizen],
+  riskBand:r[ix.risk_band],churn:r[ix.churn],monthly:r[ix.MonthlyCharges],clv:r[ix.clv],
+  risk:r[ix.risk],tenure:r[ix.tenure],tech:r[ix.TechSupport],security:r[ix.OnlineSecurity]}));
+ renderChips();renderPersonas();render();simulator();clvCalc();
+ $('reset').addEventListener('click',()=>{Object.keys(state).forEach(k=>state[k]='');$('q').value='';renderChips();render()});
+ $('q').addEventListener('input',render);
+ ['s-contract','s-autopay','s-support'].forEach(id=>$(id).addEventListener('input',simulator));
+ ['clv-bill','clv-months'].forEach(id=>$(id).addEventListener('input',clvCalc));
+ const m=SUM.models;
+ $('method').innerHTML=`<b style="color:var(--ink)">Methodology &amp; data — no fake numbers.</b>
+  Source: IBM Telco Customer Churn sample dataset (7,043 customers, 21 fields; also on Kaggle by blastchar).
+  It is <b>not</b> Indian data — Jio/Airtel and persona names are illustrative framing only; every stat is computed from the dataset.
+  Cleaning in Python/pandas: 11 blank TotalCharges (tenure = 0, not yet billed) set to 0, types parsed, no duplicate IDs.
+  <b>Retention</b> = did not churn ÷ all customers (${pct(SUM.retention_rate)} overall).
+  <b>CLV</b> = monthly charges × expected remaining months from the contract × tenure-band churn hazard, capped at 60 months
+  (average ${fmt$(SUM.avg_clv)}; month-to-month $2,148, one-year $3,882, two-year $3,646) — a transparent estimate, not observed revenue.
+  <b>Model:</b> logistic regression vs gradient boosting, 80/20 stratified split, one-hot + scaling pipeline.
+  Logistic won: accuracy ${pct(m.logistic_regression.accuracy)}, precision ${pct(m.logistic_regression.precision)},
+  recall ${pct(m.logistic_regression.recall)}, ROC-AUC ${m.logistic_regression.roc_auc} (gradient boosting ${m.gradient_boosting.roc_auc}).
+  Simulator uses observed segment churn gaps; segments overlap and gaps are correlational, so totals are upper-bound estimates.
+  Photos: Unsplash. Code and measure definitions:
+  <a href="https://github.com/Avishkar0308/avishkar-profile/tree/main/churn-dashboard">GitHub</a>.
+  Built by <a href="../">Avishkar Mulik</a>.`;
+}).catch(e=>{console.error(e);if(!ROWS.length)$('kpis').innerHTML='<div class="kpi"><b>Data failed to load</b><em>Please refresh.</em></div>'});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 </script>
 </body></html>
