@@ -1,0 +1,161 @@
+table Customers
+	lineageTag: ad4f625f-afc7-5757-aa4b-307b8adb8194
+	column CustomerID
+		dataType: string
+		sourceColumn: CustomerID
+		summarizeBy: none
+		lineageTag: 3b1b6cc8-d4c3-56c9-80a1-9fc737fdaf1f
+	column Contract
+		dataType: string
+		sourceColumn: Contract
+		summarizeBy: none
+		lineageTag: 656c59c9-1a22-5240-ae38-6cd6fda6e5ab
+	column InternetService
+		dataType: string
+		sourceColumn: InternetService
+		summarizeBy: none
+		lineageTag: 3fc40eaa-0c0b-5722-92bc-b8d244fb0299
+	column PaymentMethod
+		dataType: string
+		sourceColumn: PaymentMethod
+		summarizeBy: none
+		lineageTag: d9555d18-d518-5183-80ac-8a6c33cbe15d
+	column TenureBand
+		dataType: string
+		sourceColumn: TenureBand
+		summarizeBy: none
+		lineageTag: 2696e068-b697-5dfb-b8ff-fa954f3b4e87
+	column SeniorCitizen
+		dataType: int64
+		formatString: 0
+		sourceColumn: SeniorCitizen
+		summarizeBy: none
+		lineageTag: e4993fd4-8c92-5c80-9035-14ce2592c098
+	column RiskBand
+		dataType: string
+		sourceColumn: RiskBand
+		summarizeBy: none
+		lineageTag: 29e234ef-c234-55f9-b4ce-1194a6082039
+	column ChurnFlag
+		dataType: int64
+		formatString: 0
+		sourceColumn: ChurnFlag
+		summarizeBy: sum
+		lineageTag: ac5b91fb-32eb-564b-b5b1-04022d7d7ef5
+	column MonthlyCharges
+		dataType: double
+		formatString: "$"#,##0.00
+		sourceColumn: MonthlyCharges
+		summarizeBy: sum
+		lineageTag: 5d815119-aef4-5cd1-a869-cb2b88da9169
+	column CLV
+		dataType: double
+		formatString: "$"#,##0
+		sourceColumn: CLV
+		summarizeBy: sum
+		lineageTag: ada29aa5-495d-51f9-b3af-0297d1d693f5
+	column ChurnRisk
+		dataType: double
+		formatString: 0.0%
+		sourceColumn: ChurnRisk
+		summarizeBy: none
+		lineageTag: b33d3b1f-41fd-5269-8657-fa7be19e306e
+	column TenureMonths
+		dataType: int64
+		formatString: 0
+		sourceColumn: TenureMonths
+		summarizeBy: none
+		lineageTag: 03e63f85-423d-5b9c-8527-9747b095007d
+	column TechSupport
+		dataType: string
+		sourceColumn: TechSupport
+		summarizeBy: none
+		lineageTag: e4dd5f6f-e8b6-5796-a617-52e58535cc5e
+	column OnlineSecurity
+		dataType: string
+		sourceColumn: OnlineSecurity
+		summarizeBy: none
+		lineageTag: a70c8fad-2d7a-56da-ab52-f217990b76bd
+	column Partner
+		dataType: string
+		sourceColumn: Partner
+		summarizeBy: none
+		lineageTag: af002b1b-b0e9-56b4-8969-560aaa622648
+	column Dependents
+		dataType: string
+		sourceColumn: Dependents
+		summarizeBy: none
+		lineageTag: e097988e-83e0-5b79-baaf-bdb0f0cbca69
+	column ChargeBand
+		dataType: string
+		sourceColumn: ChargeBand
+		summarizeBy: none
+		lineageTag: 495a8309-da09-59a7-b131-50363143c0bd
+	column TotalCharges
+		dataType: double
+		formatString: "$"#,##0.00
+		sourceColumn: TotalCharges
+		summarizeBy: sum
+		lineageTag: 7c09380c-4696-5217-b22b-043f96777d5d
+	column 'Risk Category' = IF(Customers[ChurnRisk] >= 0.5, "High risk (>=50%)", IF(Customers[ChurnRisk] >= 0.25, "Medium risk (25-50%)", "Low risk (<25%)"))
+		dataType: string
+		summarizeBy: none
+		lineageTag: 51465a1c-2e0b-5597-aa76-5d9bdeb7eb9a
+	column 'Churn Label' = IF(Customers[ChurnFlag] = 1, "Churned", "Retained")
+		dataType: string
+		summarizeBy: none
+		lineageTag: 8aee7fae-132b-5fc1-9335-901b2cae7c59
+	/// All customers in the current filter context.
+	measure 'Total Customers' = COUNTROWS(Customers)
+		formatString: #,##0
+		lineageTag: 69b2b4c3-9dfe-5280-81aa-35b1bd4f4dfb
+	/// Customers who churned.
+	measure 'Churned Customers' = SUM(Customers[ChurnFlag])
+		formatString: #,##0
+		lineageTag: fc946497-d4ec-5013-99cd-dd4ac50b5b51
+	/// Share of customers who churned.
+	measure 'Churn Rate %' = DIVIDE([Churned Customers], [Total Customers])
+		formatString: 0.0%
+		lineageTag: 11ba6e7b-3982-5670-b66b-7be17fcb2847
+	/// Share of customers retained.
+	measure 'Retention Rate %' = 1 - [Churn Rate %]
+		formatString: 0.0%
+		lineageTag: 31b489f1-1d0d-5319-b4d3-7e80454fc6fc
+	/// Average customer lifetime value (monthly charges x expected remaining months, capped at 60).
+	measure 'Avg CLV' = AVERAGE(Customers[CLV])
+		formatString: "$"#,##0
+		lineageTag: 98172e0e-b3cf-5200-82b0-06f6805443fb
+	/// Total customer lifetime value.
+	measure 'Total CLV' = SUM(Customers[CLV])
+		formatString: "$"#,##0
+		lineageTag: 3b02b739-bd9b-5219-ae04-0ed2644b6b28
+	/// Monthly revenue from customers with predicted churn risk of 50% or more.
+	measure 'Revenue at Risk' = CALCULATE(SUM(Customers[MonthlyCharges]), Customers[ChurnRisk] >= 0.5)
+		formatString: "$"#,##0
+		lineageTag: 2d08e868-2a6e-5a16-ae10-b8c6f6807415
+	/// Average monthly bill.
+	measure 'Avg Monthly Charges' = AVERAGE(Customers[MonthlyCharges])
+		formatString: "$"#,##0.00
+		lineageTag: 2c9d42ed-0192-5286-b55a-82dc6bcae8f5
+	/// Customers with predicted churn risk of 50% or more.
+	measure 'High-Risk Customers' = CALCULATE(COUNTROWS(Customers), Customers[ChurnRisk] >= 0.5)
+		formatString: #,##0
+		lineageTag: 039c0cad-3044-5492-80ff-266155385175
+	/// Average tenure in months.
+	measure 'Avg Tenure (Months)' = AVERAGE(Customers[TenureMonths])
+		formatString: 0.0
+		lineageTag: f75cd55c-9512-5eb2-9af0-7a390b87d9a0
+	/// Total monthly recurring revenue.
+	measure 'Monthly Revenue' = SUM(Customers[MonthlyCharges])
+		formatString: "$"#,##0
+		lineageTag: ec46f970-e941-54c3-b868-be8c1483160e
+	partition Customers = m
+		mode: import
+		source =
+			let
+				Source = Csv.Document(File.Contents(DataFolder & "churn_customers.csv"), [Delimiter = ",", Columns = 18, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				#"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"CustomerID", type text}, {"Contract", type text}, {"InternetService", type text}, {"PaymentMethod", type text}, {"TenureBand", type text}, {"SeniorCitizen", Int64.Type}, {"RiskBand", type text}, {"ChurnFlag", Int64.Type}, {"MonthlyCharges", type number}, {"CLV", type number}, {"ChurnRisk", type number}, {"TenureMonths", Int64.Type}, {"TechSupport", type text}, {"OnlineSecurity", type text}, {"Partner", type text}, {"Dependents", type text}, {"ChargeBand", type text}, {"TotalCharges", type number}})
+			in
+				#"Changed Type"
+	annotation PBI_ResultType = Table

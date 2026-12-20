@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Zomato Bangalore Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "903aea9b-beca-598f-b30a-c4e352cc1a36"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Customer Churn & Retention Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9e7d0300-2f36-5fb2-b321-788b7d8de5c6"
+  }
+}

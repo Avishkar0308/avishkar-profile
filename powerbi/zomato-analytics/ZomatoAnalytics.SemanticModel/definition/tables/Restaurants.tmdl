@@ -1,0 +1,124 @@
+table Restaurants
+	lineageTag: b98e9853-b00f-5059-bc9d-8c374620aaae
+	column RestaurantName
+		dataType: string
+		sourceColumn: RestaurantName
+		summarizeBy: none
+		lineageTag: 16c94bfd-8559-5508-a12f-8e1355f17da2
+	column Area
+		dataType: string
+		sourceColumn: Area
+		summarizeBy: none
+		lineageTag: a8868b59-3955-5289-bb82-333a7a871431
+	column Rating
+		dataType: double
+		formatString: 0.0
+		sourceColumn: Rating
+		summarizeBy: none
+		lineageTag: 9d941302-249f-5fee-abc5-fd5b4a879d51
+	column Votes
+		dataType: int64
+		formatString: #,##0
+		sourceColumn: Votes
+		summarizeBy: sum
+		lineageTag: 7a4cc91e-cff9-56f2-a113-e349eb78a869
+	column CostForTwo
+		dataType: int64
+		formatString: "Rs "#,##0
+		sourceColumn: CostForTwo
+		summarizeBy: none
+		lineageTag: 1ca9bd47-3b07-5e0b-a3e4-bd1808376492
+	column OnlineOrdering
+		dataType: int64
+		formatString: 0
+		sourceColumn: OnlineOrdering
+		summarizeBy: sum
+		lineageTag: 56a956cf-11fd-5258-81e2-986e31a18178
+	column TableBooking
+		dataType: int64
+		formatString: 0
+		sourceColumn: TableBooking
+		summarizeBy: sum
+		lineageTag: 9a86acb4-fd9d-55c9-925b-a85b08e32888
+	column Cuisines
+		dataType: string
+		sourceColumn: Cuisines
+		summarizeBy: none
+		lineageTag: 185c6df7-3dda-5be8-b589-fdaec4969ce1
+	column PrimaryCuisine
+		dataType: string
+		sourceColumn: PrimaryCuisine
+		summarizeBy: none
+		lineageTag: c271184d-23b0-5a34-87b0-43b41539e994
+	column RestaurantType
+		dataType: string
+		sourceColumn: RestaurantType
+		summarizeBy: none
+		lineageTag: 571fdff2-4868-5739-8851-67ae02420497
+	column ListedIn
+		dataType: string
+		sourceColumn: ListedIn
+		summarizeBy: none
+		lineageTag: 1a28b26e-e0f1-5413-bd5d-01ac22dbf189
+	column 'Price Band' = IF(ISBLANK(Restaurants[CostForTwo]), "Unknown", SWITCH(TRUE(), Restaurants[CostForTwo] <= 300, "Budget (<= Rs 300)", Restaurants[CostForTwo] <= 700, "Mid (Rs 301-700)", Restaurants[CostForTwo] < 1500, "Premium (Rs 701-1499)", "Luxury (Rs 1500+)"))
+		dataType: string
+		summarizeBy: none
+		lineageTag: 289e29f7-650c-53bb-93f9-f34357136271
+	column 'Rating Band' = IF(ISBLANK(Restaurants[Rating]), "Unrated", SWITCH(TRUE(), Restaurants[Rating] < 3, "Below 3.0", Restaurants[Rating] < 3.5, "3.0-3.4", Restaurants[Rating] < 4, "3.5-3.9", Restaurants[Rating] < 4.5, "4.0-4.4", "4.5+"))
+		dataType: string
+		summarizeBy: none
+		lineageTag: 97b5243f-bd82-5bd5-a17d-3900b19313e1
+	column 'Online Ordering Label' = IF(Restaurants[OnlineOrdering] = 1, "Online ordering", "No online ordering")
+		dataType: string
+		summarizeBy: none
+		lineageTag: 69cf8829-8d7c-5a21-8623-83531b14a9b2
+	column 'Table Booking Label' = IF(Restaurants[TableBooking] = 1, "Table booking", "No table booking")
+		dataType: string
+		summarizeBy: none
+		lineageTag: d14bb054-df54-593f-aa66-2463f3c98ad6
+	/// Restaurants in the current filter context.
+	measure 'Total Restaurants' = COUNTROWS(Restaurants)
+		formatString: #,##0
+		lineageTag: 4b7b7993-64d9-5169-ad91-9f199b9aa1ed
+	/// Average Zomato rating.
+	measure 'Avg Rating' = AVERAGE(Restaurants[Rating])
+		formatString: 0.00
+		lineageTag: 3ea547f8-3b36-5686-83d9-663c6836f3d0
+	/// Median cost for two people.
+	measure 'Median Cost for Two' = MEDIAN(Restaurants[CostForTwo])
+		formatString: "Rs "#,##0
+		lineageTag: 2c26700f-4c8b-51d4-ba86-c9b61d8f79f8
+	/// Total votes (popularity proxy, not orders).
+	measure 'Total Votes' = SUM(Restaurants[Votes])
+		formatString: #,##0
+		lineageTag: 8ac8a1ad-a28b-5641-a9a3-aec345025c05
+	/// Share offering online ordering.
+	measure 'Online Ordering %' = DIVIDE(SUM(Restaurants[OnlineOrdering]), [Total Restaurants])
+		formatString: 0.0%
+		lineageTag: 8b21554d-0abb-572d-a44c-5a4d870ce344
+	/// Share offering table booking.
+	measure 'Table Booking %' = DIVIDE(SUM(Restaurants[TableBooking]), [Total Restaurants])
+		formatString: 0.0%
+		lineageTag: 8806a1a9-b822-55ee-bc51-d112f9e10527
+	/// Average rating where cost for two is Rs 1,500 or more.
+	measure 'Premium Avg Rating' = CALCULATE(AVERAGE(Restaurants[Rating]), Restaurants[CostForTwo] >= 1500)
+		formatString: 0.00
+		lineageTag: 9b9e7d75-bb9f-5383-8eee-391ce772cd33
+	/// Average rating where cost for two is Rs 300 or less.
+	measure 'Budget Avg Rating' = CALCULATE(AVERAGE(Restaurants[Rating]), Restaurants[CostForTwo] <= 300)
+		formatString: 0.00
+		lineageTag: c93b9322-5950-5fa0-88b0-99dfa942c855
+	/// Average cost for two people.
+	measure 'Avg Cost for Two' = AVERAGE(Restaurants[CostForTwo])
+		formatString: "Rs "#,##0
+		lineageTag: 91502d6f-e8f3-5ec0-9948-623276036f9c
+	partition Restaurants = m
+		mode: import
+		source =
+			let
+				Source = Csv.Document(File.Contents(DataFolder & "zomato_restaurants.csv"), [Delimiter = ",", Columns = 11, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				#"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				#"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"RestaurantName", type text}, {"Area", type text}, {"Rating", type number}, {"Votes", Int64.Type}, {"CostForTwo", Int64.Type}, {"OnlineOrdering", Int64.Type}, {"TableBooking", Int64.Type}, {"Cuisines", type text}, {"PrimaryCuisine", type text}, {"RestaurantType", type text}, {"ListedIn", type text}})
+			in
+				#"Changed Type"
+	annotation PBI_ResultType = Table

@@ -1,0 +1,4 @@
+/// Folder containing the CSV data file. Set this to the folder where you unzipped the project (keep the trailing backslash), e.g. C:\Users\You\Downloads\zomato-analytics\data\
+expression DataFolder = "C:\\PowerBI\\zomato-analytics\\data\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 1f42b505-a5f7-521d-aa83-d5958d36fccb
+	annotation PBI_ResultType = Text

@@ -1,0 +1,4 @@
+/// Folder containing the CSV data file. Set this to the folder where you unzipped the project (keep the trailing backslash), e.g. C:\Users\You\Downloads\churn-retention\data\
+expression DataFolder = "C:\\PowerBI\\churn-retention\\data\\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 2bc7a115-6851-5e8c-8fd8-e548c573e730
+	annotation PBI_ResultType = Text
