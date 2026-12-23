@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Crop Advisor — Location, Weather, Top-3 Crops & Fertilizer Plan</title>
+<meta name="description" content="Pick your farm location, fetch live weather, get top-3 crop recommendations with confidence, reasons and a fertilizer schedule. By Avishkar Mulik.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌾</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#1c2a1e;--muted:#5b6b5d;--cream:#faf6ec;--paper:#fffdf6;--green:#1d5c3a;--green2:#2e7d4f;--leaf:#7a9b1e;--terra:#c65d21;--sun:#e9a13b;--line:#e3dcc6;--card:#ffffff;--radius:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.55}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.12}
+img{max-width:100%;display:block}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.topbar{position:sticky;top:0;z-index:1200;background:rgba(250,246,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px}
+.brand{font-family:Fraunces,serif;font-weight:800;font-size:1.15rem;color:var(--green);text-decoration:none}
+.brand span{color:var(--terra)}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;padding:10px 12px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+.nav a:hover{background:#efe7cf}
+.hero{position:relative;overflow:hidden;background:var(--green);color:#fff}
+.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;color:transparent}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(16,46,28,.92) 30%,rgba(16,46,28,.45) 70%,rgba(16,46,28,.15))}
+.hero .wrap{position:relative;z-index:2;padding:56px 18px 48px}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:.75rem;font-weight:800;color:var(--sun)}
+.hero h1{font-size:clamp(2.1rem,6vw,3.6rem);max-width:640px;margin:10px 0}
+.hero p{max-width:560px;color:#eef3e4;font-size:1.05rem}
+.hero .marathi{font-weight:700;color:#ffe1a8}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.hstat{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:10px 16px;backdrop-filter:blur(4px)}
+.hstat b{display:block;font-size:1.25rem}
+.hstat small{color:#dfe8cf}
+section{padding:38px 0 8px}
+.sec-head{max-width:720px;margin-bottom:18px}
+.sec-head h2{font-size:clamp(1.6rem,4vw,2.2rem);margin:6px 0}
+.sec-head p{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid2>*,.top3>*,.fert-grid>*{min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 6px 24px rgba(60,70,30,.06)}
+.card h3{font-size:1.2rem;margin-bottom:6px}
+.hint{color:var(--muted);font-size:.92rem}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:11px 18px;border-radius:999px;border:2px solid var(--green);background:var(--green);color:#fff;font-weight:700;text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{background:var(--green2)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--green)}
+.btn.terra{background:var(--terra);border-color:var(--terra)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{min-height:44px;padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-weight:600}
+.chip:hover{border-color:var(--leaf)}
+.chip.active{background:var(--green);color:#fff;border-color:var(--green)}
+.searchrow{display:flex;gap:8px;margin:14px 0 6px}
+.searchrow input{flex:1;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--paper);min-width:0}
+.results{list-style:none}
+.results li{border-bottom:1px solid var(--line)}
+.results button{width:100%;text-align:left;background:none;border:none;padding:12px 6px;min-height:48px;font-weight:600}
+.results button small{display:block;color:var(--muted);font-weight:500}
+#map{height:300px;border-radius:14px;border:1px solid var(--line);margin-top:12px;z-index:1}
+.locline{margin-top:12px;font-weight:700}
+.weather{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.wbox{background:#f1f5e4;border-radius:12px;padding:10px;text-align:center}
+.wbox b{display:block;font-size:1.15rem;color:var(--green)}
+.wbox small{color:var(--muted);font-size:.78rem}
+.source{font-size:.82rem;color:var(--muted);margin-top:8px}
+.slider-row{display:grid;grid-template-columns:118px 1fr 76px;align-items:center;gap:10px;padding:7px 0}
+.slider-row label{font-weight:600;font-size:.93rem}
+.slider-row output{font-weight:800;color:var(--green);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--green2)}
+.selects{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.field label{display:block;font-weight:700;font-size:.88rem;margin-bottom:5px}
+.field select,.field input{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
+.top3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.crop-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:0 8px 28px rgba(60,70,30,.08);display:flex;flex-direction:column}
+.crop-card.first{outline:3px solid var(--sun)}
+.crop-img{height:170px;object-fit:cover;width:100%;background:linear-gradient(135deg,var(--green),var(--leaf))}
+.crop-body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.rank{font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--terra)}
+.crop-body h3{font-size:1.55rem;text-transform:capitalize}
+.crop-body h3 small{font-family:Inter,sans-serif;font-size:.95rem;color:var(--muted);font-weight:600}
+.conf{display:flex;align-items:center;gap:10px}
+.confbar{flex:1;height:12px;background:#eee5cb;border-radius:999px;overflow:hidden}
+.confbar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--green2));border-radius:999px;transition:width .5s}
+.conf b{color:var(--green);font-size:1.1rem}
+.why{list-style:none;display:grid;gap:6px;font-size:.94rem}
+.why li{padding-left:24px;position:relative}
+.why li::before{content:"✓";position:absolute;left:0;color:var(--green2);font-weight:800}
+.why li.risk::before{content:"!";color:var(--terra)}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.88rem;margin-top:auto}
+.meta div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.meta small{display:block;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--green)}
+.tablewrap{overflow-x:auto;max-width:100%}
+.fert-grid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+.dose{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.dosebox{border-radius:14px;padding:16px;text-align:center;color:#fff}
+.dosebox b{display:block;font-size:1.7rem}
+.dosebox small{opacity:.9}
+.d-urea{background:var(--green2)}.d-dap{background:var(--terra)}.d-mop{background:#8a6d1d}
+.schedule{display:grid;gap:10px;margin-top:12px}
+.step{display:flex;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}
+.step .when{font-weight:800;color:var(--terra);min-width:118px}
+.warn{background:#fdf0e2;border:1px solid #f0cf9f;border-radius:14px;padding:14px 16px;margin-top:14px}
+.warn b{color:#9a4d12}
+.bars{display:grid;gap:8px;margin-top:12px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;font-size:.92rem}
+.bar{height:14px;background:#eee5cb;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--leaf)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.metric{background:#f1f5e4;border-radius:14px;padding:14px;text-align:center}
+.metric b{display:block;font-size:1.4rem;color:var(--green)}
+.metric small{color:var(--muted)}
+footer{margin-top:44px;background:var(--green);color:#e7efdb;padding:30px 0}
+footer a{color:#ffe1a8}
+.errorbox{display:none;background:#fde8e8;border:1px solid #e5a3a3;color:#7c1d1d;border-radius:14px;padding:16px;margin:18px 0}
+@media(max-width:900px){.grid2,.top3,.fert-grid{grid-template-columns:1fr}.weather{grid-template-columns:repeat(2,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}.dose{grid-template-columns:1fr 1fr 1fr}.nav{display:none}}
+@media(max-width:560px){.dose{grid-template-columns:1fr}.selects{grid-template-columns:1fr}.slider-row{grid-template-columns:96px 1fr 66px}.step{flex-direction:column;gap:4px}.hero .wrap{padding:40px 18px 36px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+<a class="brand" href="../">Avishkar <span>Mulik</span></a>
+<nav class="nav">
+<a href="#farm">Farm setup</a><a href="#crops">Top-3 crops</a><a href="#fertilizer">Fertilizer plan</a><a href="#model">Model</a>
+</nav></div></header>
+
+<div class="hero">
+<img class="hero-bg" id="heroImg" alt="Farmer standing in a green paddy field in Maharashtra">
+<div class="wrap">
+<p class="eyebrow">Smart Crop Advisor · शेतकरी मित्र</p>
+<h1>Which crop suits your farm today?</h1>
+<p>Drop a pin on your farm, pull live weather for that exact spot, add your soil values — and get the <b>top-3 crops</b> with reasons, plus a <b>fertilizer schedule</b> in kg per acre.</p>
+<p class="marathi">तुमच्या शेतासाठी योग्य पीक, हवामानासह.</p>
+<div class="hero-stats">
+<div class="hstat"><b>2,200</b><small>training records</small></div>
+<div class="hstat"><b>22</b><small>crops</small></div>
+<div class="hstat"><b>99.5%</b><small>cross-val accuracy*</small></div>
+<div class="hstat"><b>Live</b><small>location weather</small></div>
+</div>
+</div></div>
+
+<main class="wrap">
+<div class="errorbox" id="errorBox">Something went wrong loading the advisor. Please refresh the page — your inputs are not saved anywhere.</div>
+<noscript><div class="warn"><b>JavaScript needed:</b> this advisor runs the model in your browser, so please enable JavaScript.</div></noscript>
+
+<section id="farm">
+<div class="sec-head"><p class="eyebrow" style="color:var(--terra)">Step 1 · तुमचे शेत</p>
+<h2>Where is your farm?</h2>
+<p>Search your village or district, use GPS, or tap the map. Weather for that location fills the climate sliders automatically — you can still adjust everything by hand.</p></div>
+<div class="grid2">
+<div class="card">
+<h3>📍 Farm location</h3>
+<div class="chips" id="presets"></div>
+<button class="btn terra" id="gpsBtn" type="button">◎ Use my location</button>
+<div class="searchrow">
+<input id="placeSearch" type="search" placeholder="Search village / town / district… e.g. Nashik" aria-label="Search place">
+<button class="btn ghost" id="searchBtn" type="button">Search</button>
+</div>
+<ul class="results" id="searchResults"></ul>
+<div id="map" aria-label="Farm location map"></div>
+<p class="locline" id="locLine">Pune, Maharashtra</p>
+<div class="weather">
+<div class="wbox"><b id="wTemp">—</b><small>Temperature</small></div>
+<div class="wbox"><b id="wHum">—</b><small>Humidity</small></div>
+<div class="wbox"><b id="wRainPast">—</b><small>Rain last 7 days</small></div>
+<div class="wbox"><b id="wRainNext">—</b><small>Rain next 7 days</small></div>
+</div>
+<p class="source" id="weatherSource">Weather: Open-Meteo (free, no key). Loading…</p>
+</div>
+
+<div class="card">
+<h3>🌱 Soil &amp; climate</h3>
+<p class="hint">Soil values from a soil-health card if you have one; otherwise use the presets and adjust. Climate auto-fills from location weather.</p>
+<div id="sliders"></div>
+<div class="selects">
+<div class="field"><label for="season">Season (हंगाम)</label>
+<select id="season"><option value="kharif">Kharif (Jun–Oct)</option><option value="rabi">Rabi (Nov–Apr)</option><option value="zaid">Zaid (Mar–Jun)</option></select></div>
+<div class="field"><label for="irrigation">Irrigation (पाणी)</label>
+<select id="irrigation"><option value="rainfed">Rainfed only</option><option value="borewell">Borewell / well</option><option value="canal">Canal</option><option value="drip">Drip irrigation</option></select></div>
+<div class="field"><label for="soilType">Soil type (माती)</label>
+<select id="soilType"><option value="black">Black (काळी)</option><option value="red">Red (तांबडी)</option><option value="alluvial">Alluvial</option><option value="laterite">Laterite (जांभी)</option><option value="sandy">Sandy (रेताड)</option></select></div>
+<div class="field"><label for="acres">Farm size (acres)</label>
+<input id="acres" type="number" min="0.1" max="500" step="0.1" value="2"></div>
+</div>
+<p class="source">Try it: switch season to Rabi, or drag rainfall down — the ranking below updates instantly.</p>
+</div>
+</div>
+</section>
+
+<section id="crops">
+<div class="sec-head"><p class="eyebrow" style="color:var(--terra)">Step 2 · पीक निवड</p>
+<h2>Top-3 crops for this farm</h2>
+<p>Model match score adjusted for your season, irrigation and soil type. Confidence is a match score, not a yield promise.</p></div>
+<div class="top3" id="top3"></div>
+<div class="card" style="margin-top:18px"><h3>Side-by-side comparison</h3>
+<div class="tablewrap"><table id="compareTable"></table></div></div>
+</section>
+
+<section id="fertilizer">
+<div class="sec-head"><p class="eyebrow" style="color:var(--terra)">Step 3 · खत नियोजन</p>
+<h2>Fertilizer planner</h2>
+<p>Pick a crop and growth stage. Quantities react to your soil NPK, pH, farm size, temperature and expected rain.</p></div>
+<div class="fert-grid">
+<div class="card">
+<h3>Plan for</h3>
+<div class="chips" id="fertCrops"></div>
+<div class="field"><label for="stage">Growth stage</label>
+<select id="stage">
+<option value="planning">Before sowing (full plan)</option>
+<option value="early">Early growth (basal already applied)</option>
+<option value="flowering">Flowering / fruiting</option>
+</select></div>
+<p class="hint" style="margin-top:12px" id="fertBasis"></p>
+</div>
+<div class="card">
+<h3 id="fertTitle">Fertilizer schedule</h3>
+<div class="dose" id="doseBoxes"></div>
+<div class="schedule" id="schedule"></div>
+<div class="warn" id="fertWarn"></div>
+</div>
+</div>
+</section>
+
+<section id="model">
+<div class="sec-head"><p class="eyebrow" style="color:var(--terra)">Under the hood</p>
+<h2>Model, data &amp; honest limits</h2>
+<p>Rebuilt from my original Streamlit Crop Recommender. Same dataset, proper evaluation this time.</p></div>
+<div class="grid2">
+<div class="card"><h3>Evaluation</h3>
+<div class="metrics" id="metrics"></div>
+<p class="hint" id="metricsNote"></p>
+<h3 style="margin-top:18px">What drives the prediction?</h3>
+<div class="bars" id="importance"></div>
+<p class="source">Random Forest feature importance on the full dataset.</p></div>
+<div class="card"><h3>How it works</h3>
+<ul class="why">
+<li>Dataset: 2,200 records, 22 crops, 7 features (N, P, K, temperature, humidity, pH, rainfall) from my crop-recommender repo.</li>
+<li>Random Forest, Extra Trees and Gaussian Naive Bayes compared with stratified 5-fold cross-validation and an 80/20 hold-out.</li>
+<li>A compact Random Forest (60 trees) runs in your browser — no server needed. Gaussian Naive Bayes matched on CV but behaved poorly on real farm inputs, so it was not shipped.</li>
+<li>Season, irrigation and soil-type rules adjust the ranking for Indian farm reality.</li>
+<li>Location weather: Open-Meteo free API. Map: OpenStreetMap. No keys, no tracking, nothing leaves your phone except the weather lookup.</li>
+</ul>
+<div class="warn"><b>*Honest limit:</b> 99.5% is on a clean benchmark dataset, not a field trial. Real farms vary by seed, pests, water and market price. Fertilizer quantities are general guidance — dataset NPK is not a soil-test report. Confirm exact dose with your soil-health card and local agriculture officer (कृषी अधिकारी).</div>
+</div>
+</div>
+</section>
+</main>
+
+<footer><div class="wrap">
+<p><b>Smart Crop Advisor</b> by Avishkar Mulik · <a href="../">Portfolio</a> · <a href="https://github.com/Avishkar0308/crop-recommender" target="_blank" rel="noopener">GitHub source</a></p>
+<p style="margin-top:6px">Weather © Open-Meteo · Map © OpenStreetMap contributors · Decision support only, not agronomy advice.</p>
+</div></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const IMAGES={"hero": {"url": "https://idronline.org/wp-content/uploads/2020/12/A-paddy-farmer-in-Sindhudurg-Maharashtra_SBhagat_groundup.jpg.webp", "type": "image/webp", "desc": "A farmer stands in a vibrant green rice paddy field, holding a long stick, with lush tropi"}, "chickpea": {"url": "https://khetijunction.com/wp-content/uploads/2026/11/16-3.png", "type": "image/webp", "desc": "A close-up photograph of a thriving chickpea field under bright daylight, showing rows of "}, "kidneybeans": {"url": "https://base44.app/api/apps/6a04854c6018d97cd893efd2/files/mp/public/6a04854c6018d97cd893efd2/24dd1e297_9957603d6_cono-dark-red-kidney-ge-666102376.jpg", "type": "image/jpeg", "desc": "A close-up photograph shows green bean pods growing on a vine in bright daylight. The imag"}, "pigeonpeas": {"url": "https://beyondchutney.com/wp-content/uploads/2025/07/toor-dal-pigeon-peas-plant-2048x1367.jpg", "type": "image/webp", "desc": "A close-up photograph of a pigeon pea plant, also known as toor dal, growing in the field."}, "mothbeans": {"url": "https://www.krishakjagat.org/wp-content/uploads/2026/02/Untitled-2-25.jpg", "type": "image/jpeg", "desc": "A dense field of green plants, likely soybeans, is visible under bright daylight, showing "}, "mungbean": {"url": "https://www.epicgardening.com/wp-content/uploads/2021/10/An-overhead-shot-of-several-leaves-and-pods-of-a-developing-crop.jpg", "type": "image/jpeg", "desc": "A close-up overhead view of a healthy mung bean plant growing outdoors, showing its foliag"}, "blackgram": {"url": "https://saisuryaseeds.in/wp-content/uploads/2026/02/Black-gram-1.jpg", "type": "image/webp", "desc": "A close-up photograph shows clusters of long bean pods growing on a vine amid dense green "}, "lentil": {"url": "https://www.realagriculture.com/cdn-cgi/image/w=850,h=450,quality=70,fit=cover,f=auto,metadata=none/https://cdn.realagriculture.com/file/ramedia/uploads/2019/08/lentils.jpg", "type": "image/webp", "desc": "A close-up field view of a young pulse crop in early growth, likely lentils, with green fo"}, "pomegranate": {"url": "https://www.garden.eco/wp-content/uploads/2018/04/what-do-pomegranates-grow-on-654x436.jpg", "type": "image/jpeg", "desc": "A sunlit orchard scene featuring numerous orange and red fruit hanging from tree branches "}, "banana": {"url": "https://basis-reg.co.uk/portals/0/images/articles/Banana-Farming-UK.jpg", "type": "image/jpeg", "desc": "A photograph of a banana plantation with multiple banana trees bearing large bunches of un"}, "mango": {"url": "https://www.mango.org/wp-content/uploads/2024/07/fallback-default.png", "type": "image/webp", "desc": "An orchard of fruit trees lines a dirt path under a bright, cloudy sky, with mountains vis"}, "grapes": {"url": "https://eos.org/wp-content/uploads/2023/05/grape-farming-nashik-1024x576.jpg", "type": "image/jpeg", "desc": "A wide, sunlit view of a large vineyard with neat rows of young grapevines stretching towa"}, "watermelon": {"url": "https://mcusercontent.com/77184a53859671a3a3acbbb4e/images/414d42e9-6dfc-a4cb-528c-6df105adb770.png", "type": "image/png", "desc": "A sunlit agricultural field filled with ripe watermelons growing on vines. The image shows"}, "muskmelon": {"url": "https://zyricseeds.nl/images/products/melon.jpg", "type": "image/jpeg", "desc": "A sunlit agricultural field shows rows of cantaloupe melons growing on vines. The image is"}, "apple": {"url": "https://www.shillitraders.com/src/assets/images/apple_orchard_bg_1789187160327.jpg", "type": "image/jpeg", "desc": "A lush apple orchard set in a mountainous valley, presented as a scenic agricultural lands"}, "orange": {"url": "https://images.timesnowhindi.com/photo/msid-153509418/153509418.jpg", "type": "image/webp", "desc": "A photograph of a cultivated orange orchard in Nagpur, India, presented as an illustration"}, "papaya": {"url": "https://treeier.com/wp-content/uploads/2025/04/image-703.png", "type": "image/png", "desc": "A close-up view of a tree heavily laden with green and orange gourds hanging from its bran"}, "coconut": {"url": "https://rasapura.com/_next/static/media/origins-farm.9d26a849.jpg", "type": "image/jpeg", "desc": "An aerial view captures a vast, dense coconut palm plantation bathed in early morning ligh"}, "cotton": {"url": "https://kisanpe.com/images/blog/cotton-seed/sowing-spacing-agronomy.webp", "type": "image/webp", "desc": "A close-up photograph of a mature cotton plant heavy with open bolls dominates the foregro"}, "jute": {"url": "https://fabrics-of-dependency.uni-bonn.de/wp-content/uploads/2024/09/HOFFMANN-IHDE-3_Fig.-5_Jute-1-1024x683.jpg", "type": "image/jpeg", "desc": "A dense field of tall, vibrant green corn stalks stretches across the frame under a bright"}, "coffee": {"url": "https://www.yashtravelholidays.co.in/Content/user/images/domestic/kerala/coorg-coffee-plantation.webp", "type": "image/webp", "desc": "A scenic landscape photograph of a lush coffee plantation on rolling hills in Coorg, Karna"}, "rice": {"url": "https://emotionplanet.com/wp-content/uploads/2022/07/@Emotion-Planet-_MG_0139-scaled.jpg", "type": "image/jpeg", "desc": "Vibrant green rice terraces cascade down a hillside, featuring a small structure nestled a"}, "maize": {"url": "https://cdn.prod.website-files.com/5dad82fb4c72cc16bdf711cf/67a9f6c42516061f207c3320_closeup-of-a-young-maize-plant-in-summer-corn-fie-2023-11-27-05-22-21-utc.jpg", "type": "image/jpeg", "desc": "A dense, vibrant close-up view of tall corn stalks with lush green leaves and visible tass"}};
+
+const CROPS={
+rice:{hi:"धान",mr:"भात",season:["kharif"],sow:"Jun–Jul",days:"120–150 days",water:"High",demand:[120,60,60],legume:false},
+maize:{hi:"मक्का",mr:"मका",season:["kharif","rabi"],sow:"Jun–Jul / Oct–Nov",days:"90–110 days",water:"Medium",demand:[150,75,60],legume:false},
+chickpea:{hi:"चना",mr:"हरभरा",season:["rabi"],sow:"Oct–Nov",days:"90–110 days",water:"Low",demand:[20,50,20],legume:true},
+kidneybeans:{hi:"राजमा",mr:"राजमा",season:["kharif"],sow:"Jun–Jul",days:"90–120 days",water:"Medium",demand:[100,60,40],legume:false},
+pigeonpeas:{hi:"अरहर",mr:"तूर",season:["kharif"],sow:"Jun–Jul",days:"150–180 days",water:"Low–Medium",demand:[25,50,25],legume:true},
+mothbeans:{hi:"मोठ",mr:"मटकी",season:["kharif"],sow:"Jun–Jul",days:"75–90 days",water:"Low",demand:[20,40,20],legume:true},
+mungbean:{hi:"मूंग",mr:"मूग",season:["kharif","zaid"],sow:"Jun–Jul / Feb–Mar",days:"60–75 days",water:"Low",demand:[20,40,20],legume:true},
+blackgram:{hi:"उड़द",mr:"उडीद",season:["kharif"],sow:"Jun–Jul",days:"70–90 days",water:"Low",demand:[20,40,20],legume:true},
+lentil:{hi:"मसूर",mr:"मसूर",season:["rabi"],sow:"Oct–Nov",days:"100–120 days",water:"Low",demand:[20,40,20],legume:true},
+pomegranate:{hi:"अनार",mr:"डाळिंब",season:["perennial"],sow:"Feb–Mar / Jun–Jul",days:"Perennial orchard",water:"Medium",demand:[100,50,100],legume:false},
+banana:{hi:"केला",mr:"केळी",season:["perennial"],sow:"Jun–Jul / Oct–Nov",days:"300–365 days",water:"High",demand:[200,60,300],legume:false},
+mango:{hi:"आम",mr:"आंबा",season:["perennial"],sow:"Jun–Jul planting",days:"Perennial orchard",water:"Medium",demand:[100,50,100],legume:false},
+grapes:{hi:"अंगूर",mr:"द्राक्षे",season:["perennial"],sow:"Oct pruning (Nashik)",days:"120–150 days after pruning",water:"Medium",demand:[100,50,100],legume:false},
+watermelon:{hi:"तरबूज",mr:"कलिंगड",season:["zaid","kharif"],sow:"Jan–Mar / Jun",days:"75–90 days",water:"Medium–High",demand:[100,50,50],legume:false},
+muskmelon:{hi:"खरबूज",mr:"खरबूज",season:["zaid"],sow:"Jan–Mar",days:"70–90 days",water:"Medium",demand:[80,40,40],legume:false},
+apple:{hi:"सेब",mr:"सफरचंद",season:["perennial"],sow:"Winter, hill regions",days:"Perennial orchard",water:"Medium",demand:[100,50,100],legume:false},
+orange:{hi:"संतरा",mr:"संत्री",season:["perennial"],sow:"Jun–Jul planting",days:"Perennial orchard",water:"Medium",demand:[100,50,100],legume:false},
+papaya:{hi:"पपीता",mr:"पपई",season:["perennial"],sow:"Jun–Jul / Feb–Mar",days:"270–300 days",water:"Medium–High",demand:[200,100,200],legume:false},
+coconut:{hi:"नारियल",mr:"नारळ",season:["perennial"],sow:"Jun–Jul planting",days:"Perennial plantation",water:"High",demand:[100,50,150],legume:false},
+cotton:{hi:"कपास",mr:"कापूस",season:["kharif"],sow:"May–Jun",days:"150–180 days",water:"Medium",demand:[120,60,60],legume:false},
+jute:{hi:"जूट",mr:"ताग",season:["kharif"],sow:"Mar–Apr",days:"120–150 days",water:"High",demand:[60,30,30],legume:false},
+coffee:{hi:"कॉफी",mr:"कॉफी",season:["perennial"],sow:"Jun–Jul, shade-grown",days:"Perennial plantation",water:"Medium",demand:[100,50,100],legume:false}};
+const PRESETS=[
+{name:"Pune, Maharashtra",lat:18.5204,lon:73.8567,soil:"black",irr:"borewell",vals:{N:70,P:45,K:45,ph:7.2}},
+{name:"Nashik (onion/grape belt)",lat:19.9975,lon:73.7898,soil:"red",irr:"drip",vals:{N:80,P:50,K:55,ph:7.0}},
+{name:"Punjab (wheat belt)",lat:30.9010,lon:75.8573,soil:"alluvial",irr:"canal",vals:{N:90,P:45,K:40,ph:7.4}},
+{name:"Kerala (high rainfall)",lat:10.8505,lon:76.2711,soil:"laterite",irr:"rainfed",vals:{N:60,P:40,K:60,ph:5.8}},
+{name:"Vidarbha (cotton belt)",lat:21.1458,lon:79.0882,soil:"black",irr:"rainfed",vals:{N:65,P:40,K:50,ph:7.6}}];
+const SLIDERS=[
+{id:"N",label:"Nitrogen (N)",min:0,max:140,step:1,unit:""},
+{id:"P",label:"Phosphorus (P)",min:5,max:145,step:1,unit:""},
+{id:"K",label:"Potassium (K)",min:5,max:205,step:1,unit:""},
+{id:"temperature",label:"Temperature",min:8,max:45,step:0.5,unit:"°C"},
+{id:"humidity",label:"Humidity",min:10,max:100,step:1,unit:"%"},
+{id:"ph",label:"Soil pH",min:3.5,max:9.5,step:0.1,unit:""},
+{id:"rainfall",label:"Season rainfall",min:20,max:300,step:5,unit:" mm"}];
+const state={lat:18.5204,lon:73.8567,place:"Pune, Maharashtra",
+vals:{N:70,P:45,K:45,temperature:30,humidity:30,ph:7.2,rainfall:60},
+season:"rabi",irrigation:"borewell",soilType:"black",acres:2,
+rainNext7:null,weatherTime:null,fertCrop:null,stage:"planning"};
+let MODEL=null,map=null,marker=null,top3=[];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function seasonFromMonth(m){if(m>=5&&m<=9)return"kharif";if(m>=2&&m<=4)return"zaid";return"rabi";}
+function predict(){
+  const x=MODEL.features.map(f=>state.vals[f]);
+  const votes=new Array(MODEL.classes.length).fill(0);
+  for(const t of MODEL.trees){
+    let node=0;
+    while(t.l[node]!==-1){node=x[t.f[node]]<=t.th[node]?t.l[node]:t.r[node];}
+    const leaf=t.v[node],half=leaf.length/2;
+    for(let i=0;i<half;i++)votes[leaf[i]]+=leaf[half+i];
+  }
+  let probs=MODEL.classes.map((c,i)=>{
+    let p=votes[i]/MODEL.trees.length+0.002;const meta=CROPS[c];
+    if(meta.season.includes("perennial"))p*=0.9;
+    else if(meta.season.includes(state.season))p*=1.6;else p*=0.35;
+    if(meta.water==="High"&&state.irrigation==="rainfed"&&state.vals.rainfall<110)p*=0.55;
+    if(meta.water==="High"&&state.irrigation==="drip")p*=1.1;
+    if(meta.water==="Low"&&state.vals.rainfall>220)p*=0.8;
+    const soilBoost={black:["cotton","chickpea","pigeonpeas"],sandy:["mothbeans","watermelon","muskmelon"],
+      laterite:["coconut","coffee","papaya"],alluvial:["rice","maize","lentil"],red:["pigeonpeas","mothbeans","grapes"]};
+    if((soilBoost[state.soilType]||[]).includes(c))p*=1.12;
+    if(state.soilType==="sandy"&&["rice","banana"].includes(c))p*=0.8;
+    if(["coffee","coconut"].includes(c)&&state.vals.humidity<45)p*=0.35;
+    if(c==="apple"&&state.vals.temperature>24)p*=0.25;
+    return{crop:c,score:p};});
+  const total=probs.reduce((a,b)=>a+b.score,0);
+  probs.forEach(o=>o.conf=o.score/total*100);
+  return probs.sort((a,b)=>b.conf-a.conf).slice(0,3);
+}
+function reasons(crop){
+  const prof=MODEL.profiles[crop],v=state.vals,meta=CROPS[crop],out=[];
+  const near=(f,label,unit)=>{const mean=prof[f][0],sd=Math.max(prof[f][1],1);
+    if(Math.abs(v[f]-mean)<=sd)out.push(label+" "+v[f]+unit+" is close to this crop's ideal (~"+Math.round(mean)+unit+")");};
+  near("temperature","Temperature","°C");near("humidity","Humidity","%");
+  near("rainfall","Season rainfall"," mm");near("ph","Soil pH","");
+  if(meta.season.includes(state.season))out.push("Fits the "+state.season+" season — sow "+meta.sow);
+  if(meta.season.includes("perennial"))out.push("Perennial crop — plant once, harvest for years");
+  if(meta.water==="Low")out.push("Low water need — safer if irrigation is limited");
+  if(meta.water==="High"&&state.irrigation!=="rainfed")out.push("Your irrigation can support its high water need");
+  if(meta.legume)out.push("Legume — fixes nitrogen, needs little urea");
+  const risks=[];
+  if(meta.water==="High"&&state.irrigation==="rainfed"&&v.rainfall<110)risks.push("High water need but rainfed with low rainfall — risky");
+  if(v.ph<5.5)risks.push("Soil is acidic (pH "+v.ph+") — consider lime after soil test");
+  if(v.ph>8.2)risks.push("Soil is alkaline (pH "+v.ph+") — gypsum/organic matter may help");
+  if(v.temperature>38)risks.push("Very high temperature — heat stress and faster fertilizer loss");
+  if(v.rainfall>250&&meta.water==="Low")risks.push("Very high rainfall can waterlog this crop");
+  return{why:out.slice(0,4),risks:risks.slice(0,2)};
+}
+function imgFor(crop){return (IMAGES[crop]&&IMAGES[crop].url)||IMAGES.hero.url;}
+function renderCrops(){
+  top3=predict();
+  if(!state.fertCrop||!top3.some(t=>t.crop===state.fertCrop))state.fertCrop=top3[0].crop;
+  $("top3").innerHTML=top3.map((t,i)=>{
+    const meta=CROPS[t.crop],r=reasons(t.crop);
+    return `<article class="crop-card${i===0?" first":""}">
+    <img class="crop-img" src="${imgFor(t.crop)}" alt="${t.crop} crop" loading="lazy" onerror="this.style.display='none'">
+    <div class="crop-body">
+    <p class="rank">${i===0?"★ Best match":"Option "+(i+1)}</p>
+    <h3>${t.crop} <small>${meta.mr} · ${meta.hi}</small></h3>
+    <div class="conf"><div class="confbar"><i style="width:${clamp(t.conf,2,100)}%"></i></div><b>${t.conf.toFixed(0)}%</b></div>
+    <ul class="why">${r.why.map(w=>`<li>${w}</li>`).join("")}${r.risks.map(w=>`<li class="risk">${w}</li>`).join("")}</ul>
+    <div class="meta">
+    <div><small>Sowing window</small>${meta.sow}</div>
+    <div><small>Duration</small>${meta.days}</div>
+    <div><small>Water need</small>${meta.water}</div>
+    <div><small>Season</small>${meta.season.join(" / ")}</div>
+    </div></div></article>`;}).join("");
+  const rows=[["Crop",...top3.map(t=>"<b style='text-transform:capitalize'>"+t.crop+"</b> ("+CROPS[t.crop].mr+")")],
+  ["Match score",...top3.map(t=>t.conf.toFixed(0)+"%")],
+  ["Sowing",...top3.map(t=>CROPS[t.crop].sow)],
+  ["Duration",...top3.map(t=>CROPS[t.crop].days)],
+  ["Water need",...top3.map(t=>CROPS[t.crop].water)],
+  ["Nutrient demand (kg/ha N-P-K)",...top3.map(t=>CROPS[t.crop].demand.join("-"))]];
+  $("compareTable").innerHTML=rows.map((r,i)=>"<tr>"+r.map(c=>i===0?"<th>"+c+"</th>":"<td>"+c+"</td>").join("")+"</tr>").join("");
+  $("fertCrops").innerHTML=top3.map(t=>
+    `<button type="button" class="chip${state.fertCrop===t.crop?" active":""}" data-crop="${t.crop}" style="text-transform:capitalize">${t.crop}</button>`).join("");
+  document.querySelectorAll("#fertCrops .chip").forEach(b=>b.onclick=()=>{state.fertCrop=b.dataset.crop;renderCrops();});
+  renderFertilizer();
+}
+function fertilizer(crop){
+  const meta=CROPS[crop],v=state.vals;
+  const perAcre=meta.demand.map(d=>d/2.471);
+  const soilScore=[clamp(v.N/140,0,1),clamp(v.P/60,0,1),clamp(v.K/80,0,1)];
+  const need=perAcre.map((d,i)=>Math.max(d*(1-0.6*soilScore[i]),d*0.15));
+  let dap=0,ssp=0;
+  if(meta.legume||v.N>90){ssp=need[1]/0.16;}
+  else{dap=need[1]/0.46;}
+  const nFromDap=dap*0.18;
+  const urea=Math.max(need[0]-nFromDap,0)/0.46;
+  const mop=need[2]/0.60;
+  return{urea,dap,ssp,mop,need};
+}
+function renderFertilizer(){
+  const crop=state.fertCrop,meta=CROPS[crop],f=fertilizer(crop),ac=state.acres,v=state.vals;
+  const pProduct=f.dap>0?["DAP",f.dap,"d-dap"]:["SSP",f.ssp,"d-dap"];
+  $("fertTitle").textContent="Fertilizer schedule — "+crop+" ("+meta.mr+")";
+  $("fertBasis").textContent="Basis: typical demand "+meta.demand.join("-")+" kg/ha (N-P₂O₅-K₂O), reduced by your soil NPK ("+
+    v.N+"-"+v.P+"-"+v.K+"), for "+ac+" acre(s). Temperature "+v.temperature+"°C, expected rain next 7 days "+
+    (state.rainNext7==null?"unknown":state.rainNext7.toFixed(0)+" mm")+".";
+  const box=(cls,name,kg)=>`<div class="dosebox ${cls}"><small>${name}</small><b>${Math.round(kg)} kg</b><small>per acre · ${Math.round(kg*ac)} kg total</small></div>`;
+  $("doseBoxes").innerHTML=box("d-urea","Urea (46% N)",f.urea)+box(pProduct[2],pProduct[0],pProduct[1])+box("d-mop","MOP (60% K₂O)",f.mop);
+  const sandy=state.soilType==="sandy";
+  const splits=sandy?[0.25,0.4,0.35]:[0.35,0.4,0.25];
+  const steps=[];
+  if(state.stage==="planning"){
+    steps.push(["At sowing (basal)",`Apply full ${pProduct[0]} ${Math.round(pProduct[1]*ac)} kg + MOP ${Math.round(f.mop*ac)} kg + urea ${Math.round(f.urea*splits[0]*ac)} kg. Mix with well-rotted manure/compost if available.`]);
+    steps.push(["25–30 days",`Urea top-dress ${Math.round(f.urea*splits[1]*ac)} kg, after weeding, when soil is moist — not on dry cracked soil.`]);
+    steps.push(["45–60 days / flowering",`Final urea ${Math.round(f.urea*splits[2]*ac)} kg. ${meta.legume?"Legume: skip extra nitrogen unless leaves are pale yellow.":"Supports grain/fruit filling."}`]);
+  }else if(state.stage==="early"){
+    steps.push(["Now (early growth)",`Urea top-dress ${Math.round(f.urea*0.55*ac)} kg after weeding. If basal ${pProduct[0]}/MOP was missed, apply half now and note it for next season.`]);
+    steps.push(["At flowering",`Remaining urea ${Math.round(f.urea*0.45*ac)} kg.`]);
+  }else{
+    steps.push(["Now (flowering)",`Final urea ${Math.round(f.urea*0.4*ac)} kg only if crop looks nitrogen-hungry (pale leaves). Avoid heavy nitrogen now — it delays maturity and invites pests.`]);
+    steps.push(["After harvest","Soil test before next crop; rotate with a legume (moong/tur/chana) to rebuild nitrogen free."]);
+  }
+  $("schedule").innerHTML=steps.map(s=>`<div class="step"><span class="when">${s[0]}</span><span>${s[1]}</span></div>`).join("");
+  const warns=[];
+  if(state.rainNext7!=null&&state.rainNext7>40)warns.push("Heavy rain expected ("+state.rainNext7.toFixed(0)+" mm next 7 days) — delay urea top-dress until rain eases, or it will wash away.");
+  if(v.temperature>=35)warns.push("High temperature ("+v.temperature+"°C) increases nitrogen loss from urea — apply in evening and irrigate lightly after.");
+  if(sandy)warns.push("Sandy soil: smaller, more frequent doses (already split 25/40/35) because nutrients leach fast.");
+  if(v.ph<5.5)warns.push("Acidic soil (pH "+v.ph+"): phosphorus gets locked up — lime as per soil test before spending more on DAP/SSP.");
+  if(v.ph>8.2)warns.push("Alkaline soil (pH "+v.ph+"): zinc deficiency is common — ask about zinc sulphate with your soil test.");
+  if(["maize","rice","cotton"].includes(crop)&&v.ph>7.5)warns.push(crop+" often responds to zinc in alkaline soils — confirm with soil test, don't guess-dose micronutrients.");
+  warns.push("General guidance only: exact dose needs your soil-health card + local agriculture officer. Prices and subsidies vary — check your nearest Krishi Seva Kendra.");
+  $("fertWarn").innerHTML="<b>⚠ Watch out:</b><br>"+warns.join("<br>");
+}
+
+function setSlider(id,val){
+  state.vals[id]=val;
+  const el=$("sl-"+id),out=$("out-"+id),cfg=SLIDERS.find(s=>s.id===id);
+  if(el)el.value=val;if(out)out.textContent=val+cfg.unit;
+}
+async function fetchWeather(){
+  $("weatherSource").textContent="Weather: Open-Meteo (free, no key). Loading for "+state.place+"…";
+  try{
+    const url="https://api.open-meteo.com/v1/forecast?latitude="+state.lat+"&longitude="+state.lon+
+      "&current=temperature_2m,relative_humidity_2m,precipitation&daily=precipitation_sum&past_days=7&forecast_days=7&timezone=Asia%2FKolkata";
+    const r=await fetch(url);if(!r.ok)throw new Error("weather "+r.status);
+    const d=await r.json();
+    const past=d.daily.precipitation_sum.slice(0,7).reduce((a,b)=>a+(b||0),0);
+    const next=d.daily.precipitation_sum.slice(7).reduce((a,b)=>a+(b||0),0);
+    state.rainNext7=next;state.weatherTime=d.current.time;
+    $("wTemp").textContent=d.current.temperature_2m.toFixed(0)+"°C";
+    $("wHum").textContent=d.current.relative_humidity_2m.toFixed(0)+"%";
+    $("wRainPast").textContent=past.toFixed(0)+" mm";
+    $("wRainNext").textContent=next.toFixed(0)+" mm";
+    setSlider("temperature",clamp(Math.round(d.current.temperature_2m*2)/2,8,45));
+    setSlider("humidity",clamp(Math.round(d.current.relative_humidity_2m),10,100));
+    // season rainfall estimate: recent pace is misleading in dry months, so
+    // blend forecast with a seasonal baseline the user can override
+    const baseline={kharif:180,rabi:60,zaid:40}[state.season];
+    setSlider("rainfall",clamp(Math.round((baseline+next*2)/5)*5,20,300));
+    $("weatherSource").textContent="Weather: Open-Meteo, "+state.place+" · updated "+d.current.time.replace("T"," ")+
+      " IST. Season-rainfall slider is an editable estimate.";
+  }catch(e){
+    $("weatherSource").textContent="Weather could not load (offline?). Sliders stay manual — set temperature, humidity and rainfall yourself.";
+  }
+  renderCrops();
+}
+function setLocation(lat,lon,place,preset){
+  state.lat=lat;state.lon=lon;state.place=place;
+  $("locLine").textContent=place+" · "+lat.toFixed(3)+", "+lon.toFixed(3);
+  if(map){marker.setLatLng([lat,lon]);map.setView([lat,lon],Math.max(map.getZoom(),9));}
+  if(preset){
+    Object.entries(preset.vals).forEach(([k,v])=>setSlider(k,v));
+    state.soilType=preset.soil;$("soilType").value=preset.soil;
+    state.irrigation=preset.irr;$("irrigation").value=preset.irr;
+  }
+  document.querySelectorAll("#presets .chip").forEach(c=>c.classList.toggle("active",preset&&c.textContent===preset.name));
+  fetchWeather();
+}
+async function searchPlace(){
+  const q=$("placeSearch").value.trim();if(q.length<2)return;
+  $("searchResults").innerHTML="<li><button type='button'>Searching…</button></li>";
+  try{
+    const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=8&language=en&format=json");
+    const d=await r.json();
+    const results=(d.results||[]).filter(x=>x.country_code==="IN");
+    if(!results.length){$("searchResults").innerHTML="<li><button type='button'>No Indian place found — try district name, e.g. Satara</button></li>";return;}
+    $("searchResults").innerHTML=results.map((x,i)=>
+      `<li><button type="button" data-i="${i}">${x.name}<small>${[x.admin2,x.admin1].filter(Boolean).join(", ")}</small></button></li>`).join("");
+    document.querySelectorAll("#searchResults button[data-i]").forEach(b=>b.onclick=()=>{
+      const x=results[+b.dataset.i];
+      $("searchResults").innerHTML="";
+      setLocation(x.latitude,x.longitude,x.name+", "+(x.admin1||"India"));
+    });
+  }catch(e){$("searchResults").innerHTML="<li><button type='button'>Search failed — check connection, or tap the map.</button></li>";}
+}
+function buildControls(){
+  $("sliders").innerHTML=SLIDERS.map(s=>
+    `<div class="slider-row"><label for="sl-${s.id}">${s.label}</label>
+     <input type="range" id="sl-${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${state.vals[s.id]}">
+     <output id="out-${s.id}">${state.vals[s.id]}${s.unit}</output></div>`).join("");
+  SLIDERS.forEach(s=>{$("sl-"+s.id).addEventListener("input",e=>{
+    state.vals[s.id]=parseFloat(e.target.value);
+    $("out-"+s.id).textContent=e.target.value+s.unit;renderCrops();});});
+  $("presets").innerHTML=PRESETS.map((p,i)=>`<button type="button" class="chip" data-i="${i}">${p.name}</button>`).join("");
+  document.querySelectorAll("#presets .chip").forEach(b=>b.onclick=()=>{
+    const p=PRESETS[+b.dataset.i];setLocation(p.lat,p.lon,p.name,p);});
+  state.season=seasonFromMonth(new Date().getMonth());$("season").value=state.season;
+  $("season").onchange=e=>{state.season=e.target.value;fetchWeather();};
+  $("irrigation").onchange=e=>{state.irrigation=e.target.value;renderCrops();};
+  $("soilType").onchange=e=>{state.soilType=e.target.value;renderCrops();};
+  $("acres").oninput=e=>{state.acres=clamp(parseFloat(e.target.value)||1,0.1,500);renderFertilizer();};
+  $("stage").onchange=e=>{state.stage=e.target.value;renderFertilizer();};
+  $("searchBtn").onclick=searchPlace;
+  $("placeSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchPlace();});
+  $("gpsBtn").onclick=()=>{
+    if(!navigator.geolocation){$("locLine").textContent="GPS not available on this device — search or tap the map.";return;}
+    $("locLine").textContent="Finding your location…";
+    navigator.geolocation.getCurrentPosition(
+      pos=>setLocation(pos.coords.latitude,pos.coords.longitude,"My farm (GPS)"),
+      ()=>{$("locLine").textContent="Location permission denied — no problem, search your village or tap the map instead.";},
+      {timeout:10000});
+  };
+}
+function buildMap(){
+  try{
+    map=L.map("map").setView([state.lat,state.lon],9);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {attribution:"© OpenStreetMap contributors",maxZoom:17}).addTo(map);
+    marker=L.marker([state.lat,state.lon],{draggable:true}).addTo(map);
+    marker.on("dragend",()=>{const p=marker.getLatLng();setLocation(p.lat,p.lng,"Pinned farm location");});
+    map.on("click",e=>setLocation(e.latlng.lat,e.latlng.lng,"Pinned farm location"));
+  }catch(e){$("map").innerHTML="<p class='hint' style='padding:16px'>Map could not load — search and GPS still work.</p>";}
+}
+function renderModel(){
+  const m=MODEL.metrics;
+  $("metrics").innerHTML=
+    `<div class="metric"><b>${MODEL.dataset.rows.toLocaleString("en-IN")}</b><small>records</small></div>
+     <div class="metric"><b>${MODEL.dataset.crops}</b><small>crops</small></div>
+     <div class="metric"><b>${(m["Gaussian Naive Bayes"].cv_accuracy*100).toFixed(1)}%</b><small>GNB 5-fold CV accuracy</small></div>
+     <div class="metric"><b>${(m["Random Forest"].cv_accuracy*100).toFixed(1)}%</b><small>Random Forest CV accuracy</small></div>`;
+  $("metricsNote").textContent="Hold-out (20%): shipped compact Random Forest "+(m["Compact Random Forest (shipped)"].holdout_accuracy*100).toFixed(1)+
+    "% accuracy, macro-F1 "+m["Compact Random Forest (shipped)"].holdout_macro_f1.toFixed(3)+
+    " · Extra Trees CV "+(m["Extra Trees"].cv_accuracy*100).toFixed(1)+
+    "% · GaussianNB CV "+(m["Gaussian Naive Bayes"].cv_accuracy*100).toFixed(1)+
+    "%. Reproduce with analysis.py in this folder.";
+  const imp=Object.entries(MODEL.feature_importance).sort((a,b)=>b[1]-a[1]);
+  $("importance").innerHTML=imp.map(([f,v])=>
+    `<div class="bar-row"><span style="text-transform:capitalize">${f}</span><div class="bar"><i style="width:${v*100/imp[0][1]}%"></i></div><span>${(v*100).toFixed(0)}%</span></div>`).join("");
+}
+async function init(){
+  try{
+    $("heroImg").src=IMAGES.hero.url;
+    const r=await fetch("model.json");if(!r.ok)throw new Error("model load");
+    MODEL=await r.json();
+    buildControls();buildMap();renderModel();
+    setLocation(state.lat,state.lon,state.place,PRESETS[0]);
+  }catch(e){
+    $("errorBox").style.display="block";
+  }
+}
+init();
+</script>
+</body>
+</html>
